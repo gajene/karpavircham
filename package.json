@@ -1,0 +1,23 @@
+{
+  "name": "voiceatease-voice-proxy",
+  "version": "1.0.0",
+  "description": "Twilio ConversationRelay bridge for the VoiceAtEase voice concierge. STT/TTS on Twilio, text-only agent on this side.",
+  "type": "module",
+  "main": "voice-proxy.js",
+  "scripts": {
+    "start": "node voice-proxy.js",
+    "proxy": "node voice-proxy.js",
+    "fake:call": "node scripts/fake-call.mjs",
+    "fake:llm": "node scripts/fake-llm.mjs",
+    "test": "node --test test/",
+    "start:agent": "node scripts/serve_site.mjs . --host localhost --port 8084"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  }
+}

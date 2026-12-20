@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- VoiceAtEase — chat & voice landing page.
+     The runtime (runtime/index.js, booted by site.js) mounts into #agent-app
+     in "composed" mode: it fills the header/chat/agents/settings slots and
+     owns the message list + composer. This page owns the shell: sidebar,
+     hero, suggestions and the voice bar. -->
+<html lang="en" data-theme="orange">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat &amp; voice · VoiceAtEase</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body class="app-body">
+    <div class="page">
+      <div class="app-shell">
+
+        <!-- ================= SIDEBAR ================= -->
+        <aside class="sidebar" aria-label="Sidebar">
+          <div class="sidebar-top">
+            <div class="sidebar-brand">
+              <svg class="orb" viewBox="0 0 70 70" aria-hidden="true">
+                <defs>
+                  <radialGradient id="sCore" cx="50%" cy="45%" r="60%">
+                    <stop offset="0" style="stop-color:var(--accent2)"/><stop offset="1" style="stop-color:var(--accent)"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="35" cy="35" r="30" fill="none" stroke="var(--accent)" stroke-width="3" opacity=".8"/>
+                <circle cx="35" cy="35" r="12" fill="url(#sCore)" opacity=".85"/>
+              </svg>
+              <span class="brand-name">Voice<span class="accent">AtEase</span></span>
+            </div>
+            <button type="button" id="new-chat" class="new-chat-btn">+ New chat</button>
+          </div>
+
+          <!-- MCP connections: external tools Maria can reach, separate from
+               the Guest account menu below. Drive vault files are vectorised
+               inside the user's own Drive (drive-vault.js). -->
+          <div class="sidebar-connections" aria-label="Connections">
+            <p class="sidebar-section-label">Connections</p>
+            <div class="conn-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              <span class="conn-name">Google Drive</span>
+              <span class="conn-dot" id="conn-drive-dot" data-state="off" title="Drive MCP connection status"></span>
+            </div>
+            <p class="conn-status" id="conn-drive-status">Not connected</p>
+            <div class="conn-actions">
+              <button type="button" class="conn-btn" id="conn-drive-connect">Sign in &amp; connect</button>
+              <button type="button" class="conn-btn" id="conn-drive-manage" hidden>Change folder</button>
+              <button type="button" class="conn-btn" id="conn-drive-index" hidden>Index now</button>
+            </div>
+            <div class="conn-pending" id="conn-drive-pending" hidden>
+              <p class="conn-pending-text" id="conn-drive-pending-text"></p>
+              <div class="conn-pending-actions">
+                <button type="button" class="conn-btn" id="conn-drive-pending-index">Index now</button>
+                <button type="button" class="conn-btn conn-btn-ghost" id="conn-drive-pending-later">Later</button>
+              </div>
+            </div>
+            <p class="conn-note" id="conn-drive-note">MCP · Drive vault</p>
+          </div>
+
+          <div class="sidebar-history" aria-label="Recent conversations">
+            <ul id="history-list"></ul>
+            <p id="history-empty" class="history-empty" hidden>No conversations yet — ask Maria something to start one.</p>
+          </div>
+
+          <div class="sidebar-bottom">
+            <div class="user-wrap">
+              <!-- Claude-style account menu: opened from the avatar row below,
+                   holds the page links that no longer sit in the sidebar nav. -->
+              <div class="user-menu" id="user-menu" role="menu" aria-label="Account" hidden>
+                <div class="user-menu-head">
+                  <span class="user-menu-name" id="user-menu-name">Guest</span>
+                  <span class="user-menu-sub" id="user-menu-sub">Not signed in</span>
+                </div>
+                <button type="button" class="user-menu-item" id="open-settings-btn" role="menuitem">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <span style="flex:1;">Settings</span>
+                  <span style="font-size:.72rem;color:var(--muted);font-family:ui-monospace,monospace;">&#8984;,</span>
+                </button>
+                <div class="user-menu-divider"></div>
+                <!-- Google sign-in (GIS renderButton) lives inside the guest
+                     dropdown; site.js renders it lazily on first open. -->
+                <div id="sidebar-signin" class="sidebar-signin-gis"></div>
+                <button type="button" class="user-menu-item" id="user-menu-signout" role="menuitem" hidden>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M16 17l5-5-5-5M21 12H9"/></svg>
+                  Sign out
+                </button>
+              </div>
+              <div class="user-row" id="user-row" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" title="Account menu">
+                <span class="user-avatar" aria-hidden="true">G</span>
+                <span class="user-name">Guest</span>
+                <span class="user-swap" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- ================= MAIN AREA ================= -->
+        <main class="chat-area">
+          <button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+
+          <div class="top-right-controls">
+            <select id="lang-select" class="lang-pill lang-select" aria-label="Speech language" title="Speech &amp; reply language">
+              <option value="auto">🌐 Auto</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="ja">日本語</option>
+              <option value="zh">中文</option>
+              <option value="ta">தமிழ்</option>
+            </select>
+            <button type="button" id="live-toggle" class="lang-pill" aria-pressed="false" title="Hands-free: keep listening after each reply, so you can just talk">🎙 Talk mode: Off</button>
+            <button type="button" id="voice-toggle" class="lang-pill" aria-pressed="true" title="Maria speaks her answers aloud">Voice replies: On</button>
+          </div>
+
+          <p id="assistant-status" role="status" aria-live="polite"></p>
+
+          <!-- Gemini-style empty state: orb + greeting + suggestion cards.
+               Hidden once the first message is sent (site.js). -->
+          <div class="hero">
+            <div class="hero-orb" aria-hidden="true">
+              <svg viewBox="0 0 70 70">
+                <defs>
+                  <radialGradient id="gOrb" cx="50%" cy="42%" r="62%">
+                    <stop offset="0" style="stop-color:var(--accent2)"/><stop offset="1" style="stop-color:var(--accent)"/>
+                  </radialGradient>
+                  <radialGradient id="gCore" cx="50%" cy="45%" r="60%">
+                    <stop offset="0" style="stop-color:var(--accent2)"/><stop offset="1" style="stop-color:var(--accent)"/>
+                  </radialGradient>
+                </defs>
+                <circle cx="35" cy="35" r="32" fill="none" stroke="url(#gOrb)" stroke-width="3"/>
+                <ellipse cx="35" cy="35" rx="20" ry="12" fill="url(#gCore)" opacity=".55" transform="rotate(-18 35 35)"/>
+                <circle cx="35" cy="35" r="11" fill="url(#gCore)" opacity=".8"/>
+                <path d="M52 10l1.8 5 5 1.8-5 1.8-5-1.8-1.8 5-1.8-5-5-1.8 5-1.8z" fill="#f4f4f6"/>
+              </svg>
+            </div>
+            <h1 class="hero-title" id="hero-title">Good to see you. What&rsquo;s next?</h1>
+
+            <div class="suggestions" id="suggestions">
+              <button class="suggestion" data-msg="What was my recent purchase total?">
+                <span class="s-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span>
+                <span class="s-text">What was my recent purchase total?</span>
+              </button>
+              <button class="suggestion" data-msg="List the vendor, date, and line items from my latest invoice">
+                <span class="s-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+                <span class="s-text">List the vendor, date, and line items from my latest invoice</span>
+              </button>
+              <button class="suggestion" data-msg="What documents and receipts are indexed right now?">
+                <span class="s-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+                <span class="s-text">What documents and receipts are indexed right now?</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Voice status (slim line above composer; language picker lives in top-right bar) -->
+          <div class="voice-bar" id="voice-bar">
+            <p class="voice-status" id="voice-status" aria-live="polite"></p>
+            <button type="button" id="ta-probe" class="lang-pill" hidden title="Developer: arm a Tamil recognition probe">ta probe</button>
+          </div>
+
+          <!-- Runtime mount (composed mode): site.js boots the agent UI here.
+               The runtime fills these slots and owns msgs + composer. -->
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents" hidden></div>
+            <div data-ns-slot="settings" hidden></div>
+          </div>
+        </main>
+
+      </div>
+    </div>
+  </body>
+</html>

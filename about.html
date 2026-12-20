@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- VoiceAtEase — About page -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="About VoiceAtEase: an AI-powered multilingual voice concierge built on the Open Agentic Web.">
+    <title>About · VoiceAtEase</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="about-body">
+    <header class="about-header">
+      <a class="brand" href="index.html">Voice<span class="accent">AtEase</span></a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">← Back to chat</a>
+      </nav>
+    </header>
+
+    <main class="about-main">
+      <!-- Hero -->
+      <section class="hero-about" aria-labelledby="hero-heading">
+        <p class="eyebrow">AI-Powered Voice Concierge</p>
+        <h1 id="hero-heading">Speak freely.<br>We'll understand.</h1>
+        <p>Ask about your order, get information in your language, or talk to our voice concierge Maria. Speech is transcribed with speech-to-text, and every answer comes back in the language you used.</p>
+        <div class="demo-note">Developer demo — responses are simulated, no real orders or payments are processed.</div>
+      </section>
+
+      <!-- Services -->
+      <section id="services" aria-labelledby="services-heading">
+        <h2 id="services-heading">What we can do</h2>
+        <div class="cards grid">
+          <article class="card">
+            <h3>Order status</h3>
+            <p>Check the status of any order by providing its order ID. Get real-time updates on shipping, delivery, and more.</p>
+          </article>
+          <article class="card">
+            <h3>Multilingual support</h3>
+            <p>Maria detects your language and answers in it — automatically, on every message. From Spanish to Mandarin, we understand you.</p>
+          </article>
+          <article class="card">
+            <h3>Knowledge base</h3>
+            <p>Ask about office hours, refund policies, services, or anything else. Our RAG pipeline grounds every answer in real data.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Languages -->
+      <section id="languages" aria-labelledby="languages-heading">
+        <h2 id="languages-heading">Languages supported</h2>
+        <div class="lang-pills">
+          <span class="pill">English</span>
+          <span class="pill">Spanish</span>
+          <span class="pill">French</span>
+          <span class="pill">Chinese (Mandarin)</span>
+          <span class="pill">Japanese</span>
+          <span class="pill">German</span>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section id="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How it works</h2>
+        <div class="flow-steps">
+          <div class="flow-step"><span class="step-num">1</span><p><b>You speak</b> — your voice is transcribed to text (speech-to-text).</p></div>
+          <div class="flow-step"><span class="step-num">2</span><p><b>Language detected</b> — the Chatterbox model identifies your language automatically.</p></div>
+          <div class="flow-step"><span class="step-num">3</span><p><b>Maria answers</b> — order lookups, knowledge retrieval, and translation tools run behind the scenes.</p></div>
+          <div class="flow-step"><span class="step-num">4</span><p><b>Answer in your language</b> — the reply is translated back and spoken to you.</p></div>
+        </div>
+      </section>
+
+      <!-- Contact -->
+      <section id="contact" class="contact" aria-labelledby="contact-heading">
+        <h2 id="contact-heading">Need more help?</h2>
+        <p>For payments, appointments, or urgent support, our team is available:</p>
+        <address>
+          <p><a href="tel:+18005550199"><strong>1-800-555-0199</strong></a></p>
+          <p class="hours">Mon–Fri, 9:00 AM – 6:00 PM EST</p>
+        </address>
+      </section>
+
+      <p class="disclaimer">We do not process payments, book appointments, or handle audio directly — speech relay is managed by the configured provider. This is a demo; no real transactions occur.</p>
+    </main>
+
+    <footer>
+      <div class="foot-content">
+        <span>VoiceAtEase</span>
+        <span>&middot;</span>
+        <span>AI-powered voice concierge</span>
+        <span>&middot;</span>
+        <span>A demo for the Open Agentic Web</span>
+      </div>
+    </footer>
+  </body>
+</html>

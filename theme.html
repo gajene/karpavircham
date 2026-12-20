@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- ease.ai — Customize: pick a brand theme, then log in or continue as guest -->
+<html lang="en" data-theme="orange">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Appearance · VoiceAtEase</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js"></script>
+  </head>
+  <body class="theme-body">
+    <main class="theme-main">
+      <h1>Appearance</h1>
+      <p class="theme-sub">Choose a color theme</p>
+
+      <div class="theme-cards" role="radiogroup" aria-label="Color theme">
+        <button type="button" class="theme-card selected" data-theme="orange" style="--tc:#f97316" role="radio" aria-checked="true">
+          <div class="theme-card-head"><span>Orange</span><span class="theme-check" aria-hidden="true"></span></div>
+          <div class="theme-preview" aria-hidden="true">
+            <div class="tp-bar"></div><div class="tp-line"></div><div class="tp-line accent"></div><div class="tp-line short"></div>
+          </div>
+          <p class="theme-desc">Motivation · positivity · playfulness · confidence</p>
+        </button>
+        <button type="button" class="theme-card" data-theme="blue" style="--tc:#38bdf8" role="radio" aria-checked="false">
+          <div class="theme-card-head"><span>Blue</span><span class="theme-check" aria-hidden="true"></span></div>
+          <div class="theme-preview" aria-hidden="true">
+            <div class="tp-bar"></div><div class="tp-line"></div><div class="tp-line accent"></div><div class="tp-line short"></div>
+          </div>
+          <p class="theme-desc">Trust · clarity · stability · peace</p>
+        </button>
+        <button type="button" class="theme-card" data-theme="light" style="--tc:#f97316" role="radio" aria-checked="false">
+          <div class="theme-card-head"><span>Light</span><span class="theme-check" aria-hidden="true"></span></div>
+          <div class="theme-preview theme-preview-light" aria-hidden="true">
+            <div class="tp-bar"></div><div class="tp-line"></div><div class="tp-line accent"></div><div class="tp-line short"></div>
+          </div>
+          <p class="theme-desc">Clean · bright · minimal</p>
+        </button>
+      </div>
+
+      <div class="theme-auth">
+        <!-- Typical Google sign-in: Google renders its official button here
+             (GIS renderButton) using GOOGLE_CLIENT_ID from the environment. -->
+        <div id="google-signin-btn" class="google-signin-btn"></div>
+        <p class="theme-note" id="auth-loading">Loading Google sign-in…</p>
+        <button type="button" id="use-guest" class="btn-ghost">Use as Guest</button>
+        <p class="theme-note" id="auth-note">Sign in with Google — your session stays saved, and Drive folder mapping is enabled.</p>
+      </div>
+    </main>
+
+    <footer class="theme-foot">made by <strong>Elan</strong> for the open source community</footer>
+
+    <script type="module">
+      import { Auth } from "./auth.js";
+
+      document.documentElement.dataset.moduleRan = "1";
+      const KEY = "ease-theme-v1";
+      let picked = "orange";
+
+      const cards = document.querySelectorAll(".theme-card");
+      const select = (card) => {
+        picked = card.dataset.theme;
+        document.documentElement.dataset.theme = picked;
+        cards.forEach((c) => {
+          const on = c === card;
+          c.classList.toggle("selected", on);
+          c.setAttribute("aria-checked", String(on));
+        });
+      };
+      cards.forEach((c) => c.addEventListener("click", () => select(c)));
+
+      const saveGuest = () => {
+        try {
+          localStorage.setItem(KEY, JSON.stringify({ theme: picked, auth: "guest", name: "", email: "" }));
+        } catch {}
+        location.href = "index.html";
+      };
+      const saveGmail = (account) => {
+        try {
+          localStorage.setItem(KEY, JSON.stringify({
+            theme: picked, auth: "gmail",
+            name: account?.name || "", email: account?.email || "",
+          }));
+        } catch {}
+        location.href = "index.html";
+      };
+
+      const note = document.getElementById("auth-note");
+      const loading = document.getElementById("auth-loading");
+      const signInSlot = document.getElementById("google-signin-btn");
+
+      // Typical Google integration: render Google's own button, let GIS
+      // drive the account chooser / One Tap, then persist the session.
+      // The Client ID comes from GOOGLE_CLIENT_ID in the environment.
+      const renderGoogleButton = async () => {
+        if (!Auth.CLIENT_ID_RE.test(Auth.getClientId())) {
+          loading.hidden = true;
+          note.textContent = "Continue as Guest — you can upload documents in chat and Maria can index them right away.";
+          return;
+        }
+        try {
+          await Auth.renderSignInButton(signInSlot, {
+            onSuccess: (account) => saveGmail(account),
+            onError: (e) => { note.textContent = `Google sign-in failed: ${e.message} Try again.`; },
+          });
+          loading.hidden = true;
+        } catch (e) {
+          loading.hidden = true;
+          note.textContent = e.message;
+        }
+      };
+
+      document.getElementById("use-guest").addEventListener("click", saveGuest);
+      renderGoogleButton();
+
+      // Returning visitor: apply their saved theme immediately.
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (saved?.theme) {
+          const card = [...cards].find((c) => c.dataset.theme === saved.theme);
+          if (card) select(card);
+        }
+        const account = Auth.loadAccount();
+        if (saved?.auth === "gmail" && account?.email) {
+          note.textContent = `Saved Gmail session: ${account.email} — signing in again renews it automatically.`;
+        }
+      } catch {}
+    </script>
+  </body>
+</html>

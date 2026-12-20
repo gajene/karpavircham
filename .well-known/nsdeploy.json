@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "voiceatease_agent",
+      "front_man": "maria",
+      "aliases": [
+        "voiceatease_agent",
+        "maria"
+      ],
+      "url": "voiceatease_agent"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

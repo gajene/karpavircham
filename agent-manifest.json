@@ -1,0 +1,88 @@
+{
+  "brand": "VoiceAtEase Assistant",
+  "networks": [
+    {
+      "name": "voiceatease_agent",
+      "front_man": "maria",
+      "hocon": "./voiceatease_agent.network.json",
+      "description": "Multilingual personal finance and invoice concierge for VoiceAtEase. Extracts and searches uploaded invoices/receipts in your Drive vault and answers in your language.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What was my recent purchase total?",
+        "List the vendor, date, and line items from my latest invoice",
+        "What documents and receipts are indexed right now?",
+        "What languages do you support?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://drivemcp.googleapis.com"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents, page-local actions, and Google's official remote Drive MCP server (drivemcp.googleapis.com) only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "voiceatease_agent",
+    "front_man": "maria",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2563eb"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "voiceatease_agent",
+        "front_man": "maria",
+        "aliases": [
+          "voiceatease_agent",
+          "maria"
+        ],
+        "url": "voiceatease_agent"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "knowledgeRetriever",
+      "orderStatusQuery",
+      "chatterboxDetectLanguage",
+      "chatterboxTranslate",
+      "shippingTrackShipment",
+      "shippingListActive",
+      "driveListGroceryBills",
+      "driveUploadGroceryBill",
+      "driveSpendingSummary",
+      "driveSearchDocuments",
+      "driveIndexStatus",
+      "driveIndexMappedFolders"
+    ]
+  }
+}

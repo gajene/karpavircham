@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- VoiceAtEase agentified website. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VoiceAtEase assistant</title>
+    <link rel="stylesheet" href="agentify-website/templates/assistant.css">
+    <script type="module" src="site.js?v=live-voice-v22"></script>
+    <style>
+      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+      header { margin-bottom: 24px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>VoiceAtEase</h1>
+      <p>A multilingual voice concierge. Ask questions, check orders, and communicate in your preferred language.</p>
+    </header>
+    <main>
+      <!-- Assistant mount -->
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask VoiceAtEase</h2>
+        <p>A voice concierge that grounds answers in our knowledge base and speaks your language. Audio is handled by Twilio — type or speak your request below.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <!-- Page content (unaffected by the assistant) -->
+      <section id="page-content">
+        <h2>About VoiceAtEase</h2>
+        <p>VoiceAtEase provides AI-powered voice concierge services. Office hours: Mon–Fri, 9 AM – 6 PM EST.</p>
+        <p>For payments, appointments, or urgent support, call <a href="tel:+18005550199">1-800-555-0199</a>.</p>
+      </section>
+    </main>
+  </body>
+</html>

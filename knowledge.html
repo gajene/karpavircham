@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- VoiceAtEase — Knowledge & Tools (two-pane modal layout) -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="VoiceAtEase — Multilingual finance & invoice management capabilities and tools.">
+    <title>Knowledge &amp; Tools · VoiceAtEase</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="about-body">
+    <header class="about-header">
+      <a class="brand" href="index.html">Voice<span class="accent">AtEase</span></a>
+      <nav aria-label="Main navigation">
+        <a href="settings.html">Settings</a>
+        <a href="index.html">← Back to chat</a>
+      </nav>
+    </header>
+
+    <main class="about-main settings-main">
+      <div class="settings-dialog" role="region" aria-label="Knowledge and tools">
+        <aside class="settings-rail" role="tablist" aria-label="Knowledge categories">
+          <div class="settings-rail-head">
+            <h1 class="settings-title">Knowledge &amp; Tools</h1>
+            <span class="settings-sub">Multilingual invoice &amp; finance assistant</span>
+          </div>
+
+          <button type="button" class="settings-tab active" role="tab" aria-selected="true" data-tab="tools">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+            <span class="sm-label">Maria's tools</span>
+          </button>
+
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="knowledge-base">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="sm-label">Capabilities</span>
+          </button>
+
+          <div class="sm-divider"></div>
+
+          <a class="settings-tab" href="settings.html">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="sm-label">Settings</span>
+          </a>
+
+          <div class="settings-rail-spacer"></div>
+
+          <a class="settings-tab" href="index.html">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+            <span class="sm-label">Back to chat</span>
+          </a>
+        </aside>
+
+        <div class="settings-content">
+          <!-- ===== Tools ===== -->
+          <section class="settings-section" id="tools" aria-labelledby="tools-heading">
+            <h2 id="tools-heading">Maria's tools</h2>
+            <p class="page-intro">Read-only tools Maria uses to index, search, and answer questions about your invoices, receipts, and spending in any language.</p>
+            <div class="tool-grid">
+              <article class="tool-card">
+                <div class="tool-head">
+                  <span class="tool-name">driveSearchDocuments</span>
+                  <span class="tool-effect tool-effect-read">read</span>
+                </div>
+                <p class="tool-desc">Searches your scoped Google Drive vault and uploaded invoices/receipts (including AI-extracted images and scanned PDFs).</p>
+                <div class="tool-params">
+                  <span class="tool-param"><code>query</code> · string · required</span>
+                </div>
+              </article>
+
+              <article class="tool-card">
+                <div class="tool-head">
+                  <span class="tool-name">driveIndexStatus</span>
+                  <span class="tool-effect tool-effect-read">read</span>
+                </div>
+                <p class="tool-desc">Reports which invoices, receipts, and documents are indexed, chunk counts, and pending files in your Drive folder.</p>
+                <div class="tool-params">
+                  <span class="tool-param">No parameters</span>
+                </div>
+              </article>
+
+              <article class="tool-card">
+                <div class="tool-head">
+                  <span class="tool-name">chatterboxDetectLanguage</span>
+                  <span class="tool-effect tool-effect-read">read</span>
+                </div>
+                <p class="tool-desc">Detects the language of your message or voice transcript so Maria answers in the same language.</p>
+                <div class="tool-params">
+                  <span class="tool-param"><code>text</code> · string · required</span>
+                </div>
+              </article>
+
+              <article class="tool-card">
+                <div class="tool-head">
+                  <span class="tool-name">chatterboxTranslate</span>
+                  <span class="tool-effect tool-effect-read">read</span>
+                </div>
+                <p class="tool-desc">Translates responses across English, Spanish, French, German, Japanese, Chinese, and Tamil.</p>
+                <div class="tool-params">
+                  <span class="tool-param"><code>text</code>, <code>sourceLang</code>, <code>targetLang</code> · required</span>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ===== Capabilities ===== -->
+          <section class="settings-section" id="knowledge-base" aria-labelledby="kb-heading" hidden>
+            <h2 id="kb-heading">Capabilities</h2>
+            <p class="page-intro">How VoiceAtEase handles personal finance &amp; invoice management directly in your browser.</p>
+            <div class="kb-list">
+              <article class="kb-card">
+                <h3>Invoice &amp; receipt extraction</h3>
+                <p>Upload receipt/invoice images or scanned PDFs with <b>+</b> or from your Google Drive folder. Your configured Gemini BYOK or Ollama open-weight vision model extracts vendor, date, invoice number, total, and line items.</p>
+              </article>
+              <article class="kb-card">
+                <h3>Scoped Google Drive vault</h3>
+                <p>The TF-IDF vector index (<code>_voiceatease_index.json</code>) lives inside the one Drive folder you select — no external vector database, and your files stay in your Drive.</p>
+              </article>
+              <article class="kb-card">
+                <h3>Multilingual voice &amp; chat</h3>
+                <p>Ask questions by voice or text in English, Spanish, French, German, Japanese, Chinese, or Tamil — Maria answers in your language.</p>
+              </article>
+              <article class="kb-card">
+                <h3>Browser-only privacy</h3>
+                <p>API keys and model calls stay in your browser (Gemini BYOK or local/tunneled Ollama). Nothing is sent to VoiceAtEase servers.</p>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="foot-content">
+        <span>VoiceAtEase</span>
+        <span>&middot;</span>
+        <span>Knowledge &amp; Tools</span>
+        <span>&middot;</span>
+        <span>A demo for the Open Agentic Web</span>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const tabs = Array.from(document.querySelectorAll(".settings-tab[data-tab]"));
+        const sections = Array.from(document.querySelectorAll(".settings-content > .settings-section"));
+        const activate = (id) => {
+          const target = sections.some((s) => s.id === id) ? id : "tools";
+          for (const t of tabs) {
+            const on = t.dataset.tab === target;
+            t.classList.toggle("active", on);
+            t.setAttribute("aria-selected", String(on));
+          }
+          for (const s of sections) s.hidden = s.id !== target;
+        };
+        for (const t of tabs) {
+          t.addEventListener("click", () => {
+            const id = t.dataset.tab;
+            activate(id);
+            try { history.replaceState(null, "", `#${id}`); } catch {}
+          });
+        }
+        activate((location.hash || "").replace(/^#/, ""));
+        window.addEventListener("hashchange", () => activate((location.hash || "").replace(/^#/, "")));
+      })();
+    </script>
+  </body>
+</html>

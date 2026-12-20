@@ -1,0 +1,18 @@
+{
+  "protocol": "voiceatease-link/v1",
+  "exports": [
+    {
+      "network": "voiceatease",
+      "front_man": "maria",
+      "aliases": [
+        "voiceatease",
+        "maria"
+      ],
+      "url": "voiceatease"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

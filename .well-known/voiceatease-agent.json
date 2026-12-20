@@ -1,0 +1,7 @@
+{
+  "protocol": "voiceatease-agent-mcp/v1",
+  "network": "voiceatease",
+  "front_man": "maria",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

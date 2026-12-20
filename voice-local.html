@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceAtEase — Local fake phone (ConversationRelay protocol)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #16161a; --panel: #1e1e24; --border: #33333d;
+    --text: #f4f4f6; --muted: #9a9aa5; --accent: #f97316; --accent2: #fdba74;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0 auto; width: min(94vw, 44rem); padding: 2rem 0 3rem; background: var(--bg); color: var(--text); line-height: 1.5; }
+  h1 { font-size: 1.45rem; letter-spacing: -0.01em; margin: 0 0 1rem; }
+  .note { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: .85rem 1.1rem; color: var(--muted); font-size: .92rem; }
+  .note code { color: var(--accent2); }
+  .controls { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1rem 0; align-items: center; }
+  button { background: linear-gradient(180deg, #fb923c, #f97316); color: #fff; border: 0; border-radius: 999px; padding: .6rem 1.15rem; cursor: pointer; font: inherit; font-weight: 600; transition: transform .12s ease, opacity .12s ease; }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  button.secondary { background: var(--panel); border: 1px solid var(--border); color: var(--text); font-weight: 500; }
+  button:disabled { opacity: .4; cursor: default; }
+  select, input[type="text"] { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: .55rem .7rem; font: inherit; }
+  input[type="text"] { flex: 1; min-width: 12rem; }
+  #status { display: inline-block; font-weight: 600; font-size: .85rem; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: .25rem .8rem; margin-left: .4rem; }
+  #log { background: #101014; border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.1rem; height: 21rem; overflow-y: auto; white-space: pre-wrap; display: flex; flex-direction: column; gap: .45rem; }
+  #log > div { max-width: 88%; padding: .45rem .8rem; border-radius: 12px; line-height: 1.45; }
+  .you { align-self: flex-end; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+  .maria { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); color: var(--text); }
+  .sys { align-self: center; color: var(--muted); font-style: italic; font-size: .88rem; text-align: center; }
+  .keys { align-items: flex-start; }
+  .keys .keys-label { color: var(--muted); font-size: .9rem; padding-top: .5rem; }
+  .keys .keys-pad { display: grid; grid-template-columns: repeat(3, 3.2rem); gap: .45rem; }
+  .keys button { padding: .65rem 0; border-radius: 12px; font-size: 1rem; }
+</style>
+</head>
+<body>
+<h1>📞 VoiceAtEase — local fake phone</h1>
+<p class="note">
+  This page pretends to be Twilio ConversationRelay: your browser speech (<em>SpeechRecognition</em>)
+  becomes <code>prompt</code> frames, and Maria's <code>text</code> tokens are spoken back with
+  <em>speechSynthesis</em> — the exact protocol <code>voice-proxy.js</code> speaks to real Twilio.
+  No Twilio account, phone number, or tunnel involved. Best in Chrome with a microphone.
+</p>
+
+<div class="controls">
+  <button id="connectBtn">Connect fake call</button>
+  <button id="micBtn" class="secondary" disabled>🎤 Talk</button>
+  <button id="interruptBtn" class="secondary" disabled>✋ Interrupt Maria</button>
+  <label>Language
+    <select id="langSelect">
+      <option value="en-US">English (en-US)</option>
+      <option value="es-ES">Español (es-ES)</option>
+      <option value="fr-FR">Français (fr-FR)</option>
+      <option value="de-DE">Deutsch (de-DE)</option>
+      <option value="ja-JP">日本語 (ja-JP)</option>
+      <option value="zh-CN">中文 (zh-CN)</option>
+      <option value="ta-IN">தமிழ் (ta-IN, browser only)</option>
+    </select>
+  </label>
+</div>
+
+<div class="controls">
+  <input type="text" id="textInput" placeholder="…or type what the caller says, then Send" disabled>
+  <button id="sendBtn" class="secondary" disabled>Send</button>
+</div>
+
+<div class="controls keys" id="dtmfKeys" aria-label="Keypad">
+  <span class="keys-label">Keypad<br>(order digits)</span>
+  <span class="keys-pad"></span>
+</div>
+
+<p class="status-row">Status:<span id="status">not connected</span></p>
+<div id="log" aria-live="polite"><div class="sys">Connect a fake call to begin — then talk, type a line, or press keypad digits.</div></div>
+
+<script type="module">
+const logEl = document.getElementById("log");
+const statusEl = document.getElementById("status");
+const connectBtn = document.getElementById("connectBtn");
+const micBtn = document.getElementById("micBtn");
+const interruptBtn = document.getElementById("interruptBtn");
+const sendBtn = document.getElementById("sendBtn");
+const textInput = document.getElementById("textInput");
+const langSelect = document.getElementById("langSelect");
+
+const say = (cls, who, text) => {
+  const line = document.createElement("div");
+  line.className = cls;
+  line.textContent = `${who} ${text}`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+};
+const setStatus = (s) => { statusEl.textContent = s; };
+
+let ws = null;
+let mariaBuffer = "";
+let mariaSpeaking = false;
+let recognition = null;
+let listening = false;
+
+function send(obj) { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+
+function speakMaria(text, lang) {
+  if (!("speechSynthesis" in window) || !text.trim()) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  const base = lang.split("-")[0];
+  utter.lang = lang;
+  const voice = speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith(base));
+  if (voice) utter.voice = voice;
+  utter.onstart = () => { mariaSpeaking = true; interruptBtn.disabled = false; setStatus("Maria is speaking — talk over her to interrupt"); };
+  utter.onend = utter.onerror = () => { mariaSpeaking = false; interruptBtn.disabled = !ws; setStatus(listening ? "Listening…" : "Connected"); };
+  speechSynthesis.speak(utter);
+}
+
+connectBtn.addEventListener("click", () => {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws.addEventListener("open", () => {
+    send({
+      type: "setup", sessionId: `VXlocal${Date.now()}`, callSid: `CAlocal${Date.now()}`,
+      from: "+15550000100", to: "+18005550199", callType: "PSTN",
+      direction: "inbound", callStatus: "RINGING", customParameters: { source: "voiceatease-local-page" },
+    });
+    say("sys", "📞", "Fake call connected. Twilio would now speak the welcome greeting.");
+    speakMaria("Hi, I'm Maria, your VoiceAtEase concierge. How can I help you today?", "en-US");
+    connectBtn.disabled = true; micBtn.disabled = false; sendBtn.disabled = false; textInput.disabled = false;
+    if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
+      say("sys", "⚠️", "This browser has no SpeechRecognition — type instead (Chrome recommended for voice).");
+      micBtn.disabled = true;
+    }
+    setStatus("Connected");
+  });
+  ws.addEventListener("message", (ev) => {
+    let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === "text") {
+      mariaBuffer += msg.token || "";
+      if (msg.last) {
+        say("maria", "🤖 Maria:", mariaBuffer.trim());
+        speakMaria(mariaBuffer, msg.lang || langSelect.value);
+        mariaBuffer = "";
+      }
+    } else if (msg.type === "hints") {
+      say("sys", "🔑", `Speech hints set: ${msg.hints}`);
+    } else if (msg.type === "end") {
+      say("sys", "👋", `Maria ended the session (${msg.handoffData || ""})`);
+      setStatus("Session ended by Maria");
+    }
+  });
+  ws.addEventListener("close", () => { setStatus("Disconnected"); say("sys", "📴", "Connection closed."); });
+});
+
+function sendPrompt(text) {
+  const clean = text.trim();
+  if (!clean || !ws) return;
+  say("you", "🗣️ You:", clean);
+  send({ type: "prompt", voicePrompt: clean, lang: langSelect.value, last: true });
+}
+
+function interruptMaria(partial = "") {
+  if (mariaSpeaking) speechSynthesis.cancel();
+  mariaSpeaking = false;
+  send({ type: "interrupt", utteranceUntilInterrupt: partial, durationUntilInterruptMs: 400 });
+  say("sys", "✋", "You interrupted Maria.");
+  setStatus(listening ? "Listening…" : "Connected");
+}
+interruptBtn.addEventListener("click", () => interruptMaria());
+
+// Microphone: continuous recognition; speaking while Maria talks = barge-in.
+micBtn.addEventListener("click", () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) return;
+  if (listening) { recognition?.stop(); return; }
+  recognition = new Rec();
+  recognition.lang = langSelect.value;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  let finalText = "";
+  recognition.onresult = (ev) => {
+    for (const r of ev.results) {
+      if (r.isFinal) finalText += r[0].transcript;
+    }
+    if (finalText.trim()) {
+      const heard = finalText.trim();
+      finalText = "";
+      if (mariaSpeaking) { interruptMaria(heard); setTimeout(() => sendPrompt(heard), 50); }
+      else sendPrompt(heard);
+    }
+  };
+  recognition.onstart = () => { listening = true; micBtn.textContent = "⏹ Stop talking"; setStatus("Listening…"); };
+  recognition.onend = () => { listening = false; micBtn.textContent = "🎤 Talk"; if (!mariaSpeaking) setStatus("Connected"); };
+  recognition.onerror = (e) => say("sys", "⚠️", `Microphone error: ${e.error}`);
+  recognition.start();
+});
+
+sendBtn.addEventListener("click", () => { sendPrompt(textInput.value); textInput.value = ""; });
+textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendBtn.click(); });
+
+// Keypad -> dtmf frames (enter a 3-digit order suffix, e.g. 001).
+const keys = document.getElementById("dtmfKeys");
+for (const d of "123456789*0#") {
+  const b = document.createElement("button");
+  b.className = "secondary";
+  b.textContent = d;
+  b.addEventListener("click", () => { send({ type: "dtmf", digit: d }); say("you", "⌨️ Keypad:", d); });
+  keys.querySelector(".keys-pad").appendChild(b);
+}
+</script>
+</body>
+</html>
