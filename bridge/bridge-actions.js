@@ -12,7 +12,7 @@ const BRIDGE_KB = [
   {
     topic: "invoice extraction receipts",
     answer:
-      "VoiceAtEase extracts vendor, date, invoice number, total, and line items from uploaded receipt/invoice images and scanned PDFs in the visitor's browser using their configured Gemini BYOK or Ollama open-weight vision model.",
+      "Karpavircham extracts vendor, date, invoice number, total, and line items from uploaded receipt/invoice images and scanned PDFs in the visitor's browser using their configured Gemini BYOK or Ollama open-weight vision model.",
   },
   {
     topic: "google drive vault folder",
@@ -22,17 +22,17 @@ const BRIDGE_KB = [
   {
     topic: "services finance management",
     answer:
-      "VoiceAtEase is a multilingual personal finance and invoice management assistant supporting voice and text queries.",
+      "Karpavircham is a multilingual personal finance and invoice management assistant supporting voice and text queries.",
   },
   {
     topic: "languages supported multilingual",
     answer:
-      "VoiceAtEase supports English, Spanish, French, German, Japanese, Chinese (Mandarin), and Tamil.",
+      "Karpavircham supports English, Spanish, French, German, Japanese, Chinese (Mandarin), and Tamil.",
   },
   {
     topic: "privacy keys local",
     answer:
-      "API keys and model calls stay in the visitor's browser; nothing is sent to VoiceAtEase servers.",
+      "API keys and model calls stay in the visitor's browser; nothing is sent to Karpavircham servers.",
   },
 ];
 

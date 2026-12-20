@@ -9,7 +9,7 @@
 # A replacement string must not contain another {placeholder}: the browser expands once.
 {
     "metadata": {
-        "description": "Multilingual personal finance and invoice concierge for VoiceAtEase. Extracts and searches uploaded invoices/receipts in your Drive vault and answers in your language.",
+        "description": "Multilingual personal finance and invoice concierge for Karpavircham. Extracts and searches uploaded invoices/receipts in your Drive vault and answers in your language.",
         "sample_queries": [
             "What was my recent purchase total?",
             "List the vendor, date, and line items from my latest invoice",
@@ -34,7 +34,7 @@
 
     "commondefs": {
         "replacement_strings": {
-            "site_name": "VoiceAtEase",
+            "site_name": "Karpavircham",
 
             "grounding_rules": """
 You speak in whatever language the caller uses.

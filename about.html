@@ -1,94 +1,180 @@
 <!doctype html>
-<!-- VoiceAtEase — About page -->
+<!-- VoiceAtEase — Learn more (two-pane modal layout) -->
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="About VoiceAtEase: an AI-powered multilingual voice concierge built on the Open Agentic Web.">
-    <title>About · VoiceAtEase</title>
+    <meta name="description" content="About Karpavircham: a multilingual personal finance and invoice concierge built on the Open Agentic Web.">
+    <title>Learn more · Karpavircham</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body class="about-body">
+    <script>if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed-mode");</script>
     <header class="about-header">
-      <a class="brand" href="index.html">Voice<span class="accent">AtEase</span></a>
+      <a class="brand" href="index.html">Karpa<span class="accent">vircham</span></a>
       <nav aria-label="Main navigation">
+        <a href="knowledge.html">Knowledge &amp; tools</a>
+        <a href="settings.html">Settings</a>
         <a href="index.html">← Back to chat</a>
       </nav>
     </header>
 
-    <main class="about-main">
-      <!-- Hero -->
-      <section class="hero-about" aria-labelledby="hero-heading">
-        <p class="eyebrow">AI-Powered Voice Concierge</p>
-        <h1 id="hero-heading">Speak freely.<br>We'll understand.</h1>
-        <p>Ask about your order, get information in your language, or talk to our voice concierge Maria. Speech is transcribed with speech-to-text, and every answer comes back in the language you used.</p>
-        <div class="demo-note">Developer demo — responses are simulated, no real orders or payments are processed.</div>
-      </section>
+    <main class="about-main settings-main">
+      <div class="settings-dialog" role="region" aria-label="About VoiceAtEase">
+        <aside class="settings-rail" role="tablist" aria-label="About sections">
+          <div class="settings-rail-head">
+            <h1 class="settings-title">Learn more</h1>
+            <span class="settings-sub">Multilingual invoice &amp; finance concierge</span>
+          </div>
 
-      <!-- Services -->
-      <section id="services" aria-labelledby="services-heading">
-        <h2 id="services-heading">What we can do</h2>
-        <div class="cards grid">
-          <article class="card">
-            <h3>Order status</h3>
-            <p>Check the status of any order by providing its order ID. Get real-time updates on shipping, delivery, and more.</p>
-          </article>
-          <article class="card">
-            <h3>Multilingual support</h3>
-            <p>Maria detects your language and answers in it — automatically, on every message. From Spanish to Mandarin, we understand you.</p>
-          </article>
-          <article class="card">
-            <h3>Knowledge base</h3>
-            <p>Ask about office hours, refund policies, services, or anything else. Our RAG pipeline grounds every answer in real data.</p>
-          </article>
+          <button type="button" class="settings-tab active" role="tab" aria-selected="true" data-tab="overview">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+            <span class="sm-label">Overview</span>
+          </button>
+
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="how-it-works">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+            <span class="sm-label">How it works</span>
+          </button>
+
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="languages">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>
+            <span class="sm-label">Languages &amp; voice</span>
+          </button>
+
+          <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="privacy">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="sm-label">Privacy &amp; BYOK</span>
+          </button>
+
+          <div class="sm-divider"></div>
+
+          <a class="settings-tab" href="knowledge.html">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="sm-label">Knowledge &amp; tools</span>
+          </a>
+
+          <a class="settings-tab" href="settings.html">
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="sm-label">Settings</span>
+          </a>
+
+          <div class="settings-rail-spacer"></div>
+
+          <a class="settings-tab" href="index.html" data-hide-embed>
+            <span class="sm-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+            <span class="sm-label">Back to chat</span>
+          </a>
+        </aside>
+
+        <div class="settings-content">
+          <!-- Overview -->
+          <section class="settings-section" id="overview" aria-labelledby="overview-heading">
+            <h2 id="overview-heading">Karpavircham · Multilingual Invoice &amp; Finance Concierge</h2>
+            <p class="page-intro">Ask Maria about your receipts, invoices, and spending in any supported language—by text or voice—directly in your browser.</p>
+            <div class="kb-list">
+              <article class="kb-card">
+                <h3>Invoice &amp; receipt vision</h3>
+                <p>Upload receipt/invoice images (<code>.jpg</code>, <code>.png</code>, <code>.webp</code>) or scanned PDFs. Your configured Gemini BYOK or Ollama open-weight vision model extracts vendor, date, invoice number, total, and line items.</p>
+              </article>
+              <article class="kb-card">
+                <h3>Drive-scoped vector vault</h3>
+                <p>Extracted chunks and TF-IDF vectors are stored in <code>_voiceatease_index.json</code> inside the single Google Drive folder you select—no external vector database to manage.</p>
+              </article>
+              <article class="kb-card">
+                <h3>Open Agentic Web</h3>
+                <p>Publishes <code>agent-manifest.json</code>, a multi-agent network (<code>maria</code> → <code>invoice_vault_agent</code> &amp; <code>knowledge_agent</code>), CRUSE UI support, and a read-only cross-site bridge.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- How it works -->
+          <section class="settings-section" id="how-it-works" aria-labelledby="how-heading" hidden>
+            <h2 id="how-heading">How it works</h2>
+            <p class="page-intro">End-to-end client-side workflow from document upload to grounded multilingual answers.</p>
+            <div class="kb-list">
+              <article class="kb-card">
+                <h3>1. Upload or connect Drive</h3>
+                <p>Attach a receipt or invoice with <b>+</b> in chat, or choose one folder in <b>Connections → Google Drive</b>.</p>
+              </article>
+              <article class="kb-card">
+                <h3>2. Extract &amp; vectorize</h3>
+                <p>Plain text and digital PDFs extract locally at zero AI cost. Images and scanned PDFs (rasterized via <code>pdf.js</code>) run through your configured Gemini or Ollama vision model.</p>
+              </article>
+              <article class="kb-card">
+                <h3>3. Query by text or voice</h3>
+                <p>Ask Maria in English, Spanish, French, German, Japanese, Chinese, or Tamil. <code>invoice_vault_agent</code> searches your indexed vault and cites the source document.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Languages & voice -->
+          <section class="settings-section" id="languages" aria-labelledby="lang-heading" hidden>
+            <h2 id="lang-heading">Languages &amp; voice</h2>
+            <p class="page-intro">Speak hands-free with Web Speech STT/TTS or type in any of the 7 supported languages. Use the language selector in the top-right bar (default <b>Auto</b>) to switch anytime.</p>
+            <div class="lang-pills" style="justify-content:flex-start;margin:0.75rem 0 1.25rem;">
+              <span class="pill">English</span>
+              <span class="pill">Español</span>
+              <span class="pill">Français</span>
+              <span class="pill">Deutsch</span>
+              <span class="pill">日本語</span>
+              <span class="pill">中文</span>
+              <span class="pill">தமிழ்</span>
+            </div>
+          </section>
+
+          <!-- Privacy & BYOK -->
+          <section class="settings-section" id="privacy" aria-labelledby="privacy-heading" hidden>
+            <h2 id="privacy-heading">Privacy &amp; BYOK</h2>
+            <p class="page-intro">Karpavircham runs your agent network in the browser without a central inference server.</p>
+            <div class="kb-list">
+              <article class="kb-card">
+                <h3>Visitor-owned keys</h3>
+                <p>BYOK keys stay in browser <code>localStorage</code> and are sent only to the AI provider you choose (Google AI Studio, OpenRouter, Groq, OpenAI, Anthropic, or keyless local/tunneled Ollama).</p>
+              </article>
+              <article class="kb-card">
+                <h3>Single-folder Drive scope</h3>
+                <p>Google Drive access is restricted to the single folder you pick; mutating MCP writes (create, update, copy, trash) are blocked in both client hooks and proxy.</p>
+              </article>
+            </div>
+          </section>
         </div>
-      </section>
-
-      <!-- Languages -->
-      <section id="languages" aria-labelledby="languages-heading">
-        <h2 id="languages-heading">Languages supported</h2>
-        <div class="lang-pills">
-          <span class="pill">English</span>
-          <span class="pill">Spanish</span>
-          <span class="pill">French</span>
-          <span class="pill">Chinese (Mandarin)</span>
-          <span class="pill">Japanese</span>
-          <span class="pill">German</span>
-        </div>
-      </section>
-
-      <!-- How it works -->
-      <section id="how" aria-labelledby="how-heading">
-        <h2 id="how-heading">How it works</h2>
-        <div class="flow-steps">
-          <div class="flow-step"><span class="step-num">1</span><p><b>You speak</b> — your voice is transcribed to text (speech-to-text).</p></div>
-          <div class="flow-step"><span class="step-num">2</span><p><b>Language detected</b> — the Chatterbox model identifies your language automatically.</p></div>
-          <div class="flow-step"><span class="step-num">3</span><p><b>Maria answers</b> — order lookups, knowledge retrieval, and translation tools run behind the scenes.</p></div>
-          <div class="flow-step"><span class="step-num">4</span><p><b>Answer in your language</b> — the reply is translated back and spoken to you.</p></div>
-        </div>
-      </section>
-
-      <!-- Contact -->
-      <section id="contact" class="contact" aria-labelledby="contact-heading">
-        <h2 id="contact-heading">Need more help?</h2>
-        <p>For payments, appointments, or urgent support, our team is available:</p>
-        <address>
-          <p><a href="tel:+18005550199"><strong>1-800-555-0199</strong></a></p>
-          <p class="hours">Mon–Fri, 9:00 AM – 6:00 PM EST</p>
-        </address>
-      </section>
-
-      <p class="disclaimer">We do not process payments, book appointments, or handle audio directly — speech relay is managed by the configured provider. This is a demo; no real transactions occur.</p>
+      </div>
     </main>
 
     <footer>
       <div class="foot-content">
-        <span>VoiceAtEase</span>
+        <span>Karpavircham</span>
         <span>&middot;</span>
-        <span>AI-powered voice concierge</span>
+        <span>Multilingual finance &amp; invoice concierge</span>
         <span>&middot;</span>
-        <span>A demo for the Open Agentic Web</span>
+        <span>Open Agentic Web</span>
       </div>
     </footer>
+
+    <script>
+      (() => {
+        const tabs = Array.from(document.querySelectorAll(".settings-tab[data-tab]"));
+        const sections = Array.from(document.querySelectorAll(".settings-content > .settings-section"));
+        const activate = (id) => {
+          const target = sections.some((s) => s.id === id) ? id : "overview";
+          for (const t of tabs) {
+            const on = t.dataset.tab === target;
+            t.classList.toggle("active", on);
+            t.setAttribute("aria-selected", String(on));
+          }
+          for (const s of sections) s.hidden = s.id !== target;
+        };
+        for (const t of tabs) {
+          t.addEventListener("click", () => {
+            const id = t.dataset.tab;
+            activate(id);
+            try { history.replaceState(null, "", `#${id}`); } catch {}
+          });
+        }
+        activate((location.hash || "").replace(/^#/, ""));
+        window.addEventListener("hashchange", () => activate((location.hash || "").replace(/^#/, "")));
+      })();
+    </script>
   </body>
 </html>

@@ -1,6 +1,6 @@
-# VoiceAtEase
+# Karpavircham
 
-**VoiceAtEase** is an Open Agentic Web application featuring **Maria**, a multilingual personal finance and invoice concierge that runs entirely in the visitor's browser on their own model key (Google AI Studio / Gemini, OpenRouter, Otari, Groq, OpenAI, Anthropic) or keyless open-weight models via **Ollama** (local or Colab/Kaggle HTTPS tunnel). Visitors upload receipt/invoice images or scanned PDFs—or connect a single scoped Google Drive folder—extract structured totals and line items client-side with vision models, index them into a TF-IDF vector file stored inside their own Drive (`_voiceatease_index.json`), and query their spending by text or voice across **English, Spanish, French, German, Japanese, Chinese, and Tamil**.
+**Karpavircham** is an Open Agentic Web application featuring **Maria**, a multilingual personal finance and invoice concierge that runs entirely in the visitor's browser on their own model key (Google AI Studio / Gemini, OpenRouter, Otari, Groq, OpenAI, Anthropic) or keyless open-weight models via **Ollama** (local or Colab/Kaggle HTTPS tunnel). Visitors upload receipt/invoice images or scanned PDFs—or connect a single scoped Google Drive folder—extract structured totals and line items client-side with vision models, index them into a TF-IDF vector file stored inside their own Drive (`_voiceatease_index.json`), and query their spending by text or voice across **English, Spanish, French, German, Japanese, Chinese, and Tamil**.
 
 ---
 
@@ -45,7 +45,7 @@ Open **http://localhost:8084/**, click your profile in the bottom-left → **Set
 - **Ollama (keyless open-weight, local or Colab/Kaggle tunnel):** Choose **Ollama (local / tunnel)**, set the base URL (`http://localhost:11434/v1` or `https://<tunnel>.trycloudflare.com/v1`), pick a model (e.g. `gemma4`, `gemma3`, `qwen2.5vl`, `llama3.2-vision`), and click **Save and start**.
 
 ### Constraints & Privacy
-- **Browser-only BYOK & Vision:** Extraction and chat calls go directly from the visitor's browser to their chosen provider; nothing is sent to VoiceAtEase servers.
+- **Browser-only BYOK & Vision:** Extraction and chat calls go directly from the visitor's browser to their chosen provider; nothing is sent to Karpavircham servers.
 - **Vision only when needed:** Plain text files and digital PDFs with an embedded text layer index locally at zero AI cost. Vision extraction (`receipt-vision.js`) only runs on images and scanned PDFs (rasterized client-side via `pdf.js`), falling back cleanly to filename-only indexing if no vision model is configured.
 - **Gemini free tier / Ollama CORS:** Gemini's free tier has rate limits suited for interactive demos. For Ollama in the browser, set `OLLAMA_ORIGINS` to your site's origin (or `*` for local demos).
 
@@ -85,7 +85,7 @@ Open **http://localhost:8084/**, click your profile in the bottom-left → **Set
 
 - **`receipt-vision.js`:** Zero-backend browser module for strict-JSON receipt/invoice extraction (`{store, total, date, invoiceNumber, currency, items}`) over any OpenAI-compatible multimodal endpoint (Gemini or Ollama) with `pdf.js` scanned-PDF rasterization.
 - **`drive-vault.js` + `voice/vector.js`:** Serverless, Unicode-aware TF-IDF vector store persisted inside the user's own Google Drive folder—no external vector database required.
-- **`bridge/bridge-actions.js`:** Read-only `nsdeploy-link/v1` action bridge so other Open Agentic Web sites can query VoiceAtEase's public capabilities and demo tracking safely without touching private Drive files or BYOK keys.
+- **`bridge/bridge-actions.js`:** Read-only `nsdeploy-link/v1` action bridge so other Open Agentic Web sites can query Karpavircham's public capabilities and demo tracking safely without touching private Drive files or BYOK keys.
 - **`voice-proxy.js` + `voice/cr-session.js`:** Standalone Twilio ConversationRelay WebSocket bridge and session state machine.
 
 ---

@@ -213,20 +213,52 @@ a { color: var(--accent); }
 .row-pin { flex: 0 0 auto; font-size: 0.7rem; color: var(--muted); opacity: 0; }
 .chat-row:hover .row-pin, .chat-row.active .row-pin { opacity: 1; }
 
-#history-list { list-style: none; display: flex; flex-direction: column; gap: 1px; }
+#history-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
 #history-list li {
-  padding: 6px 8px;
-  border-radius: 7px;
-  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 0.84rem;
+  font-weight: 500;
   color: var(--text);
-  opacity: 0.55;
+  opacity: 0.78;
   cursor: pointer;
+  transition: background .12s, border-color .12s, opacity .12s;
+}
+#history-list li:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  opacity: 1;
+}
+#history-list li.active {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-color: var(--border);
+  opacity: 1;
+}
+#history-list li .h-title {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#history-list li:hover { background: color-mix(in srgb, var(--text) 5%, transparent); opacity: 0.9; }
-#history-list li .h-time { display: block; font-size: 0.68rem; color: var(--muted); }
+#history-list li .h-kbd {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.history-empty {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
 
 /* --- Sidebar bottom --- */
 .sidebar-bottom { display: flex; flex-direction: column; gap: 10px; }
@@ -414,7 +446,7 @@ a { color: var(--accent); }
 }
 .hero[hidden], .voice-bar[hidden] { display: none; }
 .hero-orb {
-  width: 52px; height: 52px;
+  width: 68px; height: 68px;
   flex: 0 0 auto;
   filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 40%, transparent));
   margin-bottom: 1.15rem;

@@ -150,6 +150,8 @@ let lastAutoTranscript = "";
  * ===================================================================== */
 const History = {
   KEY: "voiceatease-history-v1",
+  activeId: null,
+  _restoring: false,
 
   load() {
     try { return JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch { return []; }
@@ -159,19 +161,90 @@ const History = {
     try { localStorage.setItem(this.KEY, JSON.stringify(list)); } catch {}
   },
 
-  /** Add or update a conversation entry. Called after each turn. */
-  record(title) {
+  /** Add a new conversation entry and make it active. */
+  record(title, messages = []) {
     const list = this.load();
     const now = new Date();
-    const entry = { id: `c_${now.getTime()}`, title, time: now.toLocaleString() };
+    const entry = {
+      id: `c_${now.getTime()}`,
+      title,
+      time: now.toLocaleString(),
+      messages,
+    };
+    this.activeId = entry.id;
     list.unshift(entry);
-    // Keep at most 20 conversations.
     this.save(list.slice(0, 20));
     this.render();
+    return entry;
+  },
+
+  /** Snapshot current #ns-msgs bubbles into the active history entry. */
+  syncFromDom() {
+    if (this._restoring || !this.activeId) return;
+    const msgsEl = document.getElementById("ns-msgs");
+    if (!msgsEl) return;
+    const messages = [];
+    for (const el of msgsEl.children) {
+      if (!el.classList?.contains("ns-msg")) continue;
+      if (el.classList.contains("ns-turn-status") || el.classList.contains("ns-consent") || el.classList.contains("ns-linker")) continue;
+      if (el.style.display === "none") continue;
+      const text = (el.textContent || "").trim();
+      if (!text) continue;
+      messages.push({ role: el.classList.contains("user") ? "user" : "bot", text });
+    }
+    if (!messages.length) return;
+    const list = this.load();
+    const idx = list.findIndex((it) => it.id === this.activeId);
+    if (idx === -1) return;
+    list[idx].messages = messages.slice(-60);
+    this.save(list);
+  },
+
+  /** Open a saved conversation by ID and render its messages in #ns-msgs. */
+  open(id) {
+    const items = this.load();
+    const item = items.find((it) => it.id === id);
+    if (!item) return;
+    const msgsEl = document.getElementById("ns-msgs");
+    if (!msgsEl) return;
+    this._restoring = true;
+    try {
+      this.activeId = item.id;
+      const runtimeNewChat = document.getElementById("ns-newchat");
+      if (runtimeNewChat) runtimeNewChat.click();
+      [...msgsEl.children].forEach((el, i) => { if (i > 0) el.remove(); });
+      if (msgsEl.firstElementChild) {
+        msgsEl.firstElementChild.textContent = "";
+        msgsEl.firstElementChild.style.display = "none";
+      }
+      const saved = Array.isArray(item.messages) && item.messages.length
+        ? item.messages
+        : [
+            { role: "user", text: item.title },
+            { role: "bot", text: "Older conversation title only — new chats save full messages automatically." },
+          ];
+      for (const m of saved) {
+        const div = document.createElement("div");
+        div.className = `ns-msg ${m.role === "user" ? "user" : "bot"}`;
+        div.textContent = m.text;
+        msgsEl.appendChild(div);
+      }
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      document.getElementById("agent-app")?.classList.add("in-conversation");
+      document.getElementById("voice-bar")?.classList.add("in-conversation");
+      const hero = document.querySelector(".hero");
+      if (hero) hero.hidden = true;
+      const sug = document.getElementById("suggestions");
+      if (sug) sug.hidden = true;
+      this.render();
+    } finally {
+      this._restoring = false;
+    }
   },
 
   /** Clear all history and start a fresh chat. */
   clear() {
+    this.activeId = null;
     this.save([]);
     this.render();
   },
@@ -183,15 +256,22 @@ const History = {
     const items = this.load();
     const empty = document.getElementById("history-empty");
     if (empty) empty.hidden = items.length > 0;
-    for (const item of items) {
+    items.forEach((item, idx) => {
       const li = document.createElement("li");
-      li.textContent = item.title;
-      const t = document.createElement("span");
-      t.className = "h-time";
-      t.textContent = item.time;
-      li.appendChild(t);
+      if (this.activeId ? item.id === this.activeId : idx === 0) li.className = "active";
+      li.title = item.time ? `${item.title} (${item.time})` : item.title;
+      li.tabIndex = 0;
+      li.setAttribute("role", "button");
+      li.addEventListener("click", () => this.open(item.id));
+      li.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.open(item.id); }
+      });
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "h-title";
+      titleSpan.textContent = item.title;
+      li.appendChild(titleSpan);
       ul.appendChild(li);
-    }
+    });
   },
 };
 
@@ -1395,11 +1475,12 @@ class AssistantMount {
         openSettingsModal("ai-model");
       }
 
-      // Sidebar "New chat" — clear history, reset chat, restore empty state.
+      // Sidebar "New chat" — reset active chat and restore empty state without deleting saved history.
       const newChatBtn = document.getElementById("new-chat");
       if (newChatBtn) {
         newChatBtn.addEventListener("click", () => {
-          History.clear();
+          History.activeId = null;
+          History.render();
           const runtimeNewChat = document.getElementById("ns-newchat");
           if (runtimeNewChat) runtimeNewChat.click();
           const firstMsg = document.querySelector("#ns-msgs .ns-msg.bot");
@@ -1691,33 +1772,31 @@ class AssistantMount {
     }
   }
 
-  /** Watch #ns-msgs for the first user turn: record history + leave empty state. */
+  /** Watch #ns-msgs: record new conversation on first turn and keep messages synced. */
   static watchFirstMessage() {
     const msgs = document.getElementById("ns-msgs");
     if (!msgs) return;
-    let recorded = false;
+    let syncTimer = null;
     const observer = new MutationObserver(() => {
-      if (recorded) return;
-      const userMsg = msgs.querySelector(".ns-msg.user");
+      if (History._restoring) return;
+      const userMsgs = msgs.querySelectorAll(".ns-msg.user");
       const botMsgs = msgs.querySelectorAll(".ns-msg.bot");
       const visibleBotWarning = botMsgs.length > 1 || (botMsgs[0] && botMsgs[0].style.display !== "none" && botMsgs[0].textContent.trim().startsWith("⚠️"));
-      if (userMsg || visibleBotWarning) {
-        recorded = true;
-        if (userMsg) History.record(userMsg.textContent.trim().slice(0, 60));
-        // Leave the Gemini-style empty state: hide the hero (orb +
-        // greeting + cards) and suggestions; keep the slim voice bar.
+      if (userMsgs.length && !History.activeId) {
+        History.record(userMsgs[0].textContent.trim().slice(0, 60));
+      }
+      if (userMsgs.length || visibleBotWarning) {
         document.getElementById("agent-app")?.classList.add("in-conversation");
         document.getElementById("voice-bar")?.classList.add("in-conversation");
         const hero = document.querySelector(".hero");
         if (hero) hero.hidden = true;
         const sug = document.getElementById("suggestions");
         if (sug) sug.hidden = true;
-        // Voice bar stays visible in-conversation: it carries the live
-        // status + Live/Voice toggles, just above the composer.
-        observer.disconnect();
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => History.syncFromDom(), 250);
       }
     });
-    observer.observe(msgs, { childList: true, subtree: true });
+    observer.observe(msgs, { childList: true, subtree: true, characterData: true });
   }
 }
 

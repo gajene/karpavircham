@@ -292,11 +292,11 @@ class SiteActions {
 
     // Stub: demo knowledge base for testing
     const stubKB = [
-      { topic: "invoice extraction receipts", answer: "Upload receipt or invoice images (.jpg, .png, .webp) or scanned PDFs with + or from your Google Drive folder. VoiceAtEase extracts vendor, date, invoice number, total, and line items using your configured Gemini BYOK or Ollama vision model." },
+      { topic: "invoice extraction receipts", answer: "Upload receipt or invoice images (.jpg, .png, .webp) or scanned PDFs with + or from your Google Drive folder. Karpavircham extracts vendor, date, invoice number, total, and line items using your configured Gemini BYOK or Ollama vision model." },
       { topic: "google drive vault folder", answer: "Your vector index (_voiceatease_index.json) is stored directly inside the single Google Drive folder you select in Connections, or in this browser if Drive is not connected." },
-      { topic: "services finance management", answer: "VoiceAtEase is a multilingual personal finance and invoice management assistant: ask about purchase totals, vendors, dates, and itemized spending by voice or text." },
-      { topic: "languages supported multilingual", answer: "VoiceAtEase supports English, Spanish, French, German, Japanese, Chinese (Mandarin), and Tamil, and answers in your language." },
-      { topic: "privacy keys local", answer: "Your API keys and model calls stay in your browser (Gemini BYOK or local/tunneled Ollama). Nothing is sent to VoiceAtEase servers." },
+      { topic: "services finance management", answer: "Karpavircham is a multilingual personal finance and invoice management assistant: ask about purchase totals, vendors, dates, and itemized spending by voice or text." },
+      { topic: "languages supported multilingual", answer: "Karpavircham supports English, Spanish, French, German, Japanese, Chinese (Mandarin), and Tamil, and answers in your language." },
+      { topic: "privacy keys local", answer: "Your API keys and model calls stay in your browser (Gemini BYOK or local/tunneled Ollama). Nothing is sent to Karpavircham servers." },
     ];
 
     const q = query.toLowerCase();

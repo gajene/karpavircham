@@ -1,7 +1,7 @@
 {
-  "name": "voiceatease-voice-proxy",
+  "name": "karpavircham",
   "version": "1.0.0",
-  "description": "Twilio ConversationRelay bridge for the VoiceAtEase voice concierge. STT/TTS on Twilio, text-only agent on this side.",
+  "description": "Karpavircham — multilingual personal finance & invoice concierge + Twilio ConversationRelay bridge.",
   "type": "module",
   "main": "voice-proxy.js",
   "scripts": {
