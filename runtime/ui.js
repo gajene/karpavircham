@@ -1540,8 +1540,28 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const qs = p.toString();
     // Rewrite the (key-free) query string, then reload so the applied setup takes effect.
     try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch {}
-    if (saved) setProfileHint(`Saved setup "${saved.name}". Reloading...`);
-    location.reload();
+    if (!saved) return;
+    // Apply to the running agent right away; no reload needed.
+    try {
+      await engine.applySetup({
+        key: saved.key,
+        router: resolveByokRouter(saved.router),
+        model: saved.model,
+      });
+    } catch (err) {
+      setProfileHint(`Saved, but could not apply live (${err?.message || err}). Reload the page to use it.`, "warn");
+      return;
+    }
+    routerEl.value = engine.routerOverride || engine.top?.llm?.baseUrl || routerEl.value;
+    const badge = root.querySelector(".ns-llmbadge");
+    if (badge) {
+      badge.className = engine.mockLLM ? "ns-llmbadge mock" : "ns-llmbadge pending";
+      badge.textContent = engine.mockLLM ? "⚠ MOCK LLM — no real model" : "LLM configured — awaiting verification";
+      badge.title = `Configured router: ${engine.top?.llm?.baseUrl || ""}. It will be verified by the first response.`;
+    }
+    refreshHint();
+    setProfileHint(`Saved setup "${saved.name}" and applied. Your next message uses it.`);
+    addBubble(msgs, "bot", `✅ Using ${saved.model || "the agent's default model"} via ${saved.name}.`);
   });
   root.querySelector("#ns-export").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(trace.export(), null, 2)], { type: "application/json" });

@@ -215,6 +215,35 @@ export class Engine {
     }
   }
 
+  // Apply a saved key/router/model to the running engine without reloading the page.
+  // Only the top LLM client is rebuilt; the compiled network and actions stay as they are.
+  async applySetup({ key = "", router = "", model = "" } = {}) {
+    if (!this.top?.manifest) throw new Error("The agent is not loaded yet.");
+    const manifest = this.top.manifest;
+    this.byokKey = key || "";
+    this.routerOverride = router || "";
+    this.modelOverride = normalizeModelName(model);
+    const hasConfiguredModel = !!this.modelOverride;
+    const hasRealKey = !!(this.byokKey && this.byokKey !== "demo");
+    if ((hasConfiguredModel || hasRealKey) && this.routerOverride
+        && !sameRouter(this.routerOverride, manifest.llm_router?.base_url)
+        && await isPublishedMockRouter(this.routerOverride)) {
+      this.routerOverride = manifest.llm_router?.byok_router || "";
+    }
+    const selected = selectTopRouter(manifest, this.routerOverride, this.byokKey, this.modelOverride);
+    const publisherFunded = selected.publisherFunded === true;
+    this.routerOverride = selected.upgradedToByok ? selected.baseUrl : this.routerOverride;
+    this.userRouter = { baseUrl: selected.baseUrl, mock: selected.mock, publisherFunded };
+    this.top.llm = new LlmClient({
+      baseUrl: selected.baseUrl, apiKey: publisherFunded ? "" : this.byokKey,
+      trace: this.trace, mock: selected.mock, publisherFunded,
+    });
+    this.mockLLM = selected.mock;
+    this.publisherFundedLLM = publisherFunded;
+    this.trace.note("setup_applied", { router: hostOf(selected.baseUrl), model: this.modelOverride || "(agent default)" });
+    return this.top.llm;
+  }
+
   async _compile(base, manifest, entry, { isTop = false } = {}) {
     const hoconUrl = resolveUrl(base, entry.hocon);
     const text = await fetchText(hoconUrl);
