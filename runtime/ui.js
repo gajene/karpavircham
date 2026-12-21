@@ -379,47 +379,35 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       <div class="ns-in-use" id="ns-in-use"></div>
       <label>Saved setup <select id="ns-profile"></select></label>
       <div class="ns-key-help"${needsByok ? "" : " hidden"}>
-        <strong>Don't have an API key?</strong>
-        <p>An API key is a private code from an AI provider. It lets this page use that provider for you; it is not your password.</p>
-        <a href="${API_KEY_HELP_URL}" target="_blank" rel="noopener noreferrer">What is an API key and how do I get one? <span aria-hidden="true">↗</span></a>
-        <p>Choose a provider below and create a key. Its recommended settings will be filled in for you.</p>
         <div class="ns-key-providers">${providerLinksHtml}</div>
-        <div class="ns-hint">Free tiers have usage limits and may vary by region. Other providers may require billing.</div>
+        <div class="ns-hint">Select a provider to auto-fill defaults, or paste any key / Ollama URL below. <a href="${API_KEY_HELP_URL}" target="_blank" rel="noopener noreferrer">API key guide ↗</a></div>
       </div>
-      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your API key" required aria-required="true"></label>
+      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your API key (optional for local/tunnel Ollama)" required aria-required="true"></label>
+      <label><span id="ns-model-label">Model</span> <input id="ns-model" list="ns-model-options" placeholder="Uses this site's default model"></label>
+      <datalist id="ns-model-options"></datalist>
       <div class="ns-openrouter-key" hidden>
         <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">Manage this key on OpenRouter <span aria-hidden="true">↗</span></a>
-        <div class="ns-hint">See what it spends, set a spending limit, or revoke it.</div>
       </div>
       <div class="ns-otari-key" hidden>
         <a href="${OtariConnect.KEYS_PAGE_URL}" target="_blank" rel="noopener noreferrer">Manage this key on Otari <span aria-hidden="true">↗</span></a>
-        <div class="ns-hint">See what it spends, or revoke it.</div>
       </div>
       <div class="ns-start-actions">
         <button id="ns-apply">Save and start</button>
-        ${canConnectOtari ? `<span class="ns-or">or</span>
-        <button id="ns-connect-otari" type="button">Connect with Otari</button>` : ""}
-        ${canConnect ? `<span class="ns-or">or</span>
-        <button id="ns-connect-openrouter" type="button">Connect with OpenRouter</button>` : ""}
+        ${canConnectOtari ? `<button id="ns-connect-otari" type="button" class="ghost">Connect Otari</button>` : ""}
+        ${canConnect ? `<button id="ns-connect-openrouter" type="button" class="ghost">Connect OpenRouter</button>` : ""}
       </div>
-      ${canConnectOtari ? `<div class="ns-hint">Connect with Otari: sign in to otari.ai and approve a key for this site, with nothing to copy. You choose its spending limit and when it expires.</div>` : ""}
-      ${canConnect ? `<div class="ns-hint">Connect with OpenRouter: sign in and approve a key for this site, with nothing to copy. It uses a free model, which has a daily limit.</div>` : ""}
       <details class="ns-settings-advanced">
-        <summary>Advanced settings (optional)</summary>
+        <summary>Provider URL &amp; setup name</summary>
         <div class="ns-settings-advanced-body">
-          <label>Setup name (optional) <input id="ns-profile-name" placeholder="Local model, Google AI Studio, Groq"></label>
-          <label><span id="ns-model-label">Model (optional)</span> <input id="ns-model" list="ns-model-options" placeholder="Uses this site's model"></label>
-          <datalist id="ns-model-options"></datalist>
-          <label>Provider URL (optional) <input id="ns-router" placeholder="Uses the configured default"></label>
+          <label>Provider URL <input id="ns-router" placeholder="https://openrouter.ai/api/v1"></label>
+          <label>Setup name <input id="ns-profile-name" placeholder="e.g. OpenRouter, Google AI Studio, Ollama"></label>
           <div id="ns-router-hint" class="ns-hint"></div>
           <div class="ns-profile-actions">
-            <button id="ns-save-profile" class="ghost">Save setup</button>
             <button id="ns-delete-profile" class="ghost">Delete setup</button>
           </div>
         </div>
       </details>
-      <div id="ns-profile-hint" class="ns-hint">
-      </div>
+      <div id="ns-profile-hint" class="ns-hint"></div>
     </div>`;
   const settingsHtml = `
     <details class="ns-settings"${needsByok ? " open" : ""}>
@@ -1209,7 +1197,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     refreshHint();
   };
   const currentProfileDraft = (id) => {
-    let router = routerEl.value.trim();
+    let router = routerEl.value.trim().replace(/\/(?:chat\/completions|embeddings)\/?$/i, "");
     const key = keyEl.value.trim();
     const model = normalizeModelName(modelEl.value);
     if ((key || model) && byokRouter && isMockRouter(router)) {
@@ -1281,11 +1269,21 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           : "Your browser sends your key directly to the Provider URL above.";
     }
   };
-  const applyProviderDefaults = (provider, message) => {
+  const applyProviderDefaults = (provider, message, { force = true } = {}) => {
+    const prev = formProvider;
     formProvider = provider;
-    routerEl.value = provider.router;
-    modelEl.value = provider.model;
-    profileNameEl.value = provider.name;
+    const curRouter = routerEl.value.trim();
+    const curModel = modelEl.value.trim();
+    const curName = profileNameEl.value.trim();
+    if (force || !curRouter || isMockRouter(curRouter) || (prev && curRouter === prev.router)) {
+      routerEl.value = provider.router;
+    }
+    if (force || !curModel || (prev && curModel === prev.model)) {
+      modelEl.value = provider.model;
+    }
+    if (force || !curName || (prev && curName === prev.name)) {
+      profileNameEl.value = provider.name;
+    }
     profileEl.value = "";
     if (message) setProfileHint(message);
     refreshHint();
@@ -1424,7 +1422,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const key = keyEl.value.trim();
     const provider = providerForApiKey(key);
     if (provider && provider !== formProvider) {
-      applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
+      applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`, { force: false });
     } else if (!provider && key) {
       // Another provider's settings must not stay with this key, and a real key never goes
       // to the mock. Then show the Provider URL and Model fields and ask for a check.
@@ -1492,7 +1490,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     refreshProfileOptions(id);
     refreshHint();
   });
-  saveProfileBtn.addEventListener("click", () => {
+  saveProfileBtn?.addEventListener("click", () => {
     saveCurrentProfile();
   });
   deleteProfileBtn.addEventListener("click", () => {
