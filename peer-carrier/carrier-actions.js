@@ -44,17 +44,17 @@ export function registerActions(actions, { callerOrigins = ["*"] } = {}) {
   actions.register({
     name: "trackShipment",
     description: "Look up live carrier shipment status, location, and ETA by tracking_id (TRK9001–TRK9003) or order_id (ORD001–ORD003).",
-    sideEffect: "read",
+    effect: "read",
     availability: "bridge",
     callerOrigins,
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         tracking_id: { type: "string", description: "Tracking or order ID (e.g., TRK9002 or ORD002)." },
       },
       required: ["tracking_id"],
     },
-    handler: async ({ tracking_id }) => {
+    execute: async ({ tracking_id }) => {
       const hit = findShipment(tracking_id);
       if (!hit) {
         return {
@@ -70,11 +70,11 @@ export function registerActions(actions, { callerOrigins = ["*"] } = {}) {
   actions.register({
     name: "listShipments",
     description: "List all active and recent carrier shipments tracked by this peer carrier site.",
-    sideEffect: "read",
+    effect: "read",
     availability: "bridge",
     callerOrigins,
-    parameters: { type: "object", properties: {} },
-    handler: async () => ({
+    inputSchema: { type: "object", properties: {} },
+    execute: async () => ({
       source: "carrier-peer-origin",
       shipments: Object.values(SHIPMENTS),
     }),
