@@ -218,7 +218,7 @@ export async function checkPendingDocuments({ force = false } = {}) {
       const token = await driveToken(`${DRIVE_FILE_SCOPE} ${DRIVE_READ_SCOPE}`, false);
       const files = await listFolderFiles(token, scope.id, 100);
       const index = await loadDriveIndex(token, scope.id);
-      const { pending, deleted } = computePending(files, index, { retryVisionErrors: true });
+      const { pending, deleted } = computePending(files, index);
       const result = { ok: true, scope, pending, deleted: files.length >= 100 ? [] : deleted, checkedAt: new Date().toISOString() };
       pendingCache = result;
       pendingAt = Date.now();
