@@ -289,8 +289,15 @@ export async function indexNewDocuments({ interactive = false, onProgress = null
       pruned = before - index.documents.length;
     }
     if (results.some((r) => r.ok) || pruned) await saveDriveIndex(token, scope.id, index);
-    pendingCache = null;
-    pendingAt = 0;
+    const post = computePending(files, index);
+    pendingCache = {
+      ok: true,
+      scope,
+      pending: post.pending,
+      deleted: files.length >= 100 ? [] : post.deleted,
+      checkedAt: new Date().toISOString(),
+    };
+    pendingAt = Date.now();
     return {
       ok: true, scope, results,
       indexed: results.filter((r) => r.ok).length,
@@ -496,7 +503,7 @@ async function findIndexFileId(token, folderId) {
 async function loadDriveIndex(token, folderId) {
   const id = await findIndexFileId(token, folderId);
   if (!id) return emptyIndex();
-  const resp = await driveFetch(token, `https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
+  const resp = await driveFetch(token, `https://www.googleapis.com/drive/v3/files/${id}?alt=media`, { cache: "no-store" });
   if (resp.status === 404) {
     indexFileCache.delete(folderId);
     return emptyIndex();

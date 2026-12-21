@@ -206,8 +206,9 @@ function buildResolvedConfig(source, modelOverride = "") {
     : (isLocal ? DEFAULT_OLLAMA_VISION_MODEL : "");
   const model = normalizeModelName(modelOverride || source.model || defaultModel);
   if (!model || model === "mock-1") return null;
+  const cleanRouter = router.replace(/\/(?:chat\/completions|embeddings)\/?$/i, "").replace(/\/$/, "");
   return {
-    router: router.replace(/\/$/, ""),
+    router: cleanRouter,
     model,
     apiKey: apiKey === "demo" ? "" : apiKey,
     requiresApiKey: !isLocal,
@@ -243,15 +244,17 @@ export function resolveVisionProfile(overrides = {}) {
 
   if (pref.mode === "ollama") {
     const router = resolveByokRouter(pref.ollamaUrl || DEFAULT_OLLAMA_ROUTER) || DEFAULT_OLLAMA_ROUTER;
-    return {
-      router: router.replace(/\/$/, ""),
-      model: normalizeModelName(pref.model || DEFAULT_OLLAMA_VISION_MODEL),
-      apiKey: "",
-      requiresApiKey: false,
-      providerKind: "ollama",
-      profileId: "ollama-local",
-      profileName: "Ollama (local open-weight)",
-    };
+    if (isLocalOrOllamaRouter(router)) {
+      return {
+        router: router.replace(/\/$/, ""),
+        model: normalizeModelName(pref.model || DEFAULT_OLLAMA_VISION_MODEL),
+        apiKey: "",
+        requiresApiKey: false,
+        providerKind: "ollama",
+        profileId: "ollama-local",
+        profileName: "Ollama (local open-weight)",
+      };
+    }
   }
 
   const store = overrides?.store || loadByokStore();

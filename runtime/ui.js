@@ -1169,14 +1169,25 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   let formProvider = providerForApiKey(keyEl.value);
   OpenRouterConnect.refreshKeyLink(keyEl, openRouterKeyEl);
   OtariConnect.refreshKeyLink(keyEl, otariKeyEl);
-  profileNameEl.value = selectedProfile?.name || "";
+  const tabMatchesSelected = Boolean(
+    selectedProfile &&
+    (keyEl.value.trim() === String(selectedProfile.key || "").trim()) &&
+    (!selectedProfile.router || resolveByokRouter(routerEl.value) === resolveByokRouter(selectedProfile.router)),
+  );
+  const matchingProfile = tabMatchesSelected
+    ? selectedProfile
+    : profileStore.profiles.find((p) =>
+        keyEl.value.trim() && p.key === keyEl.value.trim() &&
+        (!p.router || resolveByokRouter(routerEl.value) === resolveByokRouter(p.router)),
+      ) || null;
+  profileNameEl.value = matchingProfile?.name || (keyEl.value.trim() ? guessByokProfileName({ router: routerEl.value, model: modelEl.value }) : "");
 
   const profileStorageText = canUseByokCookie()
     ? "Saved setups are kept in this browser and mirrored to a local cookie, so they follow nsDeploy across localhost ports."
     : "Saved setups are kept in this browser for this site.";
 
   const profileLabel = (p) => `${p.name || guessByokProfileName(p)}${p.model ? ` (${p.model})` : ""}`;
-  const refreshProfileOptions = (selectedId = profileStore.selectedId) => {
+  const refreshProfileOptions = (selectedId = matchingProfile?.id || "") => {
     profileEl.innerHTML = trustedHtml(`<option value="">Custom / unsaved</option>` +
       profileStore.profiles.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(profileLabel(p))}</option>`).join(""));
     profileEl.value = profileStore.profiles.some((p) => p.id === selectedId) ? selectedId : "";
