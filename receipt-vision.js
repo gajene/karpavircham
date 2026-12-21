@@ -268,16 +268,27 @@ export function resolveVisionProfile(overrides = {}) {
     return null;
   }
 
-  // Default "auto" mode: use the currently selected/active vision-capable
-  // profile regardless of provider (Gemini, OpenRouter, OpenAI, Anthropic,
-  // Ollama, or custom), then fall back to any saved Gemini / Ollama / vision profile.
+  // Default "auto" mode: if this tab has an explicit session override that differs
+  // from the saved selected profile, prefer it; otherwise use the selected profile
+  // (preserving its profileId/name), then fall back to any saved vision profile.
   const selected = getSelectedByokProfile(store);
+  const tab = overrides?.tabSetup ?? loadTabByokSetup(selected);
+  const tabDiffersFromSelected = Boolean(
+    tab && selected &&
+    (tab.key !== selected.key ||
+      resolveByokRouter(tab.router) !== resolveByokRouter(selected.router) ||
+      normalizeModelName(tab.model) !== normalizeModelName(selected.model)),
+  );
+  if (tabDiffersFromSelected && isVisionCapableProfile(tab)) {
+    const resolved = buildResolvedConfig({ ...tab, name: tab?.name || "Active vision key" }, pref.model);
+    if (resolved) return resolved;
+  }
+
   if (isVisionCapableProfile(selected)) {
     const resolved = buildResolvedConfig(selected, pref.model);
     if (resolved) return resolved;
   }
 
-  const tab = overrides?.tabSetup ?? loadTabByokSetup(selected);
   if (isVisionCapableProfile(tab)) {
     const resolved = buildResolvedConfig({ ...tab, name: tab?.name || "Active vision key" }, pref.model);
     if (resolved) return resolved;
@@ -675,9 +686,12 @@ export async function extractReceiptWithVision(file, opts = {}) {
 
     if (!resp.ok) {
       const errBody = await resp.text().catch(() => "");
+      const keyHint = (resp.status === 401 || resp.status === 403)
+        ? ` (${vision.model}, key ${vision.apiKey ? `...${vision.apiKey.slice(-4)}` : "missing"})`
+        : "";
       return {
         ok: false,
-        reason: `Vision HTTP ${resp.status}: ${errBody.slice(0, 200)}`.trim(),
+        reason: `Vision HTTP ${resp.status}${keyHint}: ${errBody.slice(0, 200)}`.trim(),
       };
     }
 
