@@ -70,7 +70,7 @@ export function browserMockCompletion(messages = [], tools = []) {
 
 export class LlmClient {
   constructor({ baseUrl, apiKey, trace, mock, publisherFunded }) {
-    this.baseUrl = (baseUrl || "").replace(/\/$/, "");
+    this.baseUrl = (baseUrl || "").trim().replace(/\/(?:chat\/completions|embeddings)\/?$/i, "").replace(/\/$/, "");
     this.trace = trace;
     this.mock = !!mock;
     // A publisher-funded router is paid for by the site. It needs no key and

@@ -85,12 +85,12 @@ export function guessByokProfileName({ router, model } = {}) {
 }
 
 export function resolveByokRouter(router) {
-  const value = String(router || "").trim();
+  const value = String(router || "").trim().replace(/\/(?:chat\/completions|embeddings)\/?$/i, "");
   if (!value) return "";
   if (value.startsWith("/") && typeof location !== "undefined") {
     try { return new URL(value, location.origin).toString().replace(/\/$/, ""); } catch {}
   }
-  return value;
+  return value.replace(/\/$/, "");
 }
 
 export function portableByokRouter(router) {
