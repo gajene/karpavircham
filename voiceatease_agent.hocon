@@ -152,6 +152,7 @@ How to work:
 - For questions about VoiceAtEase features, invoice extraction, Google Drive vault, supported languages, or privacy, call website_knowledgeRetriever.
 - For demo order status lookups (e.g. ORD001), call website_orderStatusQuery.
 - For demo shipment tracking, call website_shippingTrackShipment or website_shippingListActive.
+- For real cross-country grocery/product price lookups, call website_openPricesCompare. For live currency conversion of invoice totals or prices, call website_currencyConvert.
 """,
             "tools": []
         }

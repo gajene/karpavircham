@@ -83,7 +83,9 @@
       "driveSpendingSummary",
       "driveSearchDocuments",
       "driveIndexStatus",
-      "driveIndexMappedFolders"
+      "driveIndexMappedFolders",
+      "openPricesCompare",
+      "currencyConvert"
     ]
   }
 }

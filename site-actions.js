@@ -180,6 +180,8 @@ class SiteActions {
     actions.register(SiteActions.driveSearchDocumentsAction());
     actions.register(SiteActions.driveIndexStatusAction());
     actions.register(SiteActions.driveIndexMappedFoldersAction());
+    actions.register(SiteActions.openPricesCompareAction());
+    actions.register(SiteActions.currencyConvertAction());
   }
 
   // --- order status -----------------------------------------------------------
@@ -641,6 +643,108 @@ class SiteActions {
       effect: "write",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: async () => indexMappedFolders({ interactive: false }),
+    };
+  }
+
+  static openPricesCompareAction() {
+    return {
+      name: "openPricesCompare",
+      description:
+        "Look up real, crowdsourced grocery/product prices across countries using the free Open Food Facts Open Prices API (no key required). Call when the visitor asks how much an item costs in another country or wants to compare a receipt item globally.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {
+          product: { type: "string", minLength: 1, maxLength: 120, description: "Product name or barcode (e.g., milk, olive oil, coffee)." },
+          country: { type: "string", maxLength: 80, description: "Optional country filter (e.g., France, Germany, United States)." },
+        },
+        required: ["product"],
+        additionalProperties: false,
+      },
+      execute: async ({ product, country = "" }) => {
+        const q = String(product || "").trim();
+        if (!q) return { ok: false, reason: "Product name is required." };
+        try {
+          const isBarcode = /^\d{8,14}$/.test(q);
+          let code = isBarcode ? q : "";
+          let matchedName = q;
+          if (!code) {
+            const prodUrl = `https://prices.openfoodfacts.org/api/v1/products?product_name__like=${encodeURIComponent(q)}&order_by=-price_count&size=5`;
+            const pr = await fetch(prodUrl, { signal: AbortSignal.timeout?.(8000) });
+            if (!pr.ok) return { ok: false, reason: `Open Prices product lookup failed (${pr.status}).` };
+            const pd = await pr.json();
+            const best = (pd?.items || []).find((x) => (x?.price_count || 0) > 0) || pd?.items?.[0];
+            if (!best?.code) return { ok: false, reason: `No matching products found on Open Prices for "${q}".` };
+            code = best.code;
+            matchedName = best.product_name || q;
+          }
+          const params = new URLSearchParams({ product_code: code, order_by: "-date", size: "8" });
+          if (String(country || "").trim()) params.set("location_osm_address_country__like", String(country).trim());
+          const res = await fetch(`https://prices.openfoodfacts.org/api/v1/prices?${params}`, { signal: AbortSignal.timeout?.(8000) });
+          if (!res.ok) return { ok: false, reason: `Open Prices price lookup failed (${res.status}).` };
+          const data = await res.json();
+          const items = (data?.items || []).map((x) => ({
+            product: x.product_name || x.product?.product_name || matchedName,
+            code,
+            price: x.price,
+            currency: x.currency,
+            store: x.location?.osm_name || "",
+            city: x.location?.osm_address_city || "",
+            country: x.location?.osm_address_country || "",
+            date: x.date || "",
+          }));
+          if (!items.length) return { ok: false, reason: `No price entries found for "${matchedName}"${country ? ` in ${country}` : ""}.` };
+          return { ok: true, source: "Open Food Facts — Open Prices (live)", product: matchedName, code, prices: items };
+        } catch (err) {
+          return { ok: false, reason: err?.message || "Open Prices lookup failed." };
+        }
+      },
+    };
+  }
+
+  static currencyConvertAction() {
+    return {
+      name: "currencyConvert",
+      description:
+        "Convert an amount between currencies using live ECB exchange rates from the free Frankfurter API (no key required). Useful for converting invoice totals or cross-country prices.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {
+          amount: { type: "number", description: "Amount to convert (default 1)." },
+          from: { type: "string", minLength: 3, maxLength: 3, description: "3-letter source currency code (e.g., USD, EUR, INR)." },
+          to: { type: "string", minLength: 3, maxLength: 3, description: "3-letter target currency code (e.g., EUR, USD, INR, GBP)." },
+        },
+        required: ["from", "to"],
+        additionalProperties: false,
+      },
+      execute: async ({ amount = 1, from, to }) => {
+        const base = String(from || "USD").trim().toUpperCase();
+        const target = String(to || "EUR").trim().toUpperCase();
+        const num = Number.isFinite(Number(amount)) ? Number(amount) : 1;
+        if (base === target) return { ok: true, source: "Frankfurter (ECB live)", amount: num, from: base, to: target, converted: num, rate: 1 };
+        try {
+          const r = await fetch(`https://api.frankfurter.dev/v1/latest?from=${encodeURIComponent(base)}&to=${encodeURIComponent(target)}`, {
+            signal: AbortSignal.timeout?.(8000),
+          });
+          if (!r.ok) return { ok: false, reason: `Exchange rate lookup failed (${r.status}).` };
+          const d = await r.json();
+          const rate = d?.rates?.[target];
+          if (typeof rate !== "number") return { ok: false, reason: `Currency "${target}" not supported by ECB rates.` };
+          return {
+            ok: true,
+            source: "Frankfurter (ECB live)",
+            date: d.date,
+            amount: num,
+            from: base,
+            to: target,
+            rate,
+            converted: Number((num * rate).toFixed(2)),
+          };
+        } catch (err) {
+          return { ok: false, reason: err?.message || "Currency conversion failed." };
+        }
+      },
     };
   }
 }
