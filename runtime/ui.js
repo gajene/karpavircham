@@ -1151,16 +1151,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // Pre-fill Model with OpenRouter default when no API key / profile exists yet.
   const currentModel = (engine.modelOverride || "").trim();
   const hasApiKey = keyEl.value.trim().length > 0;
-  let desiredModel = currentModel;
-  if (!hasApiKey && (routerEl.value.includes("openrouter") || modelEl.value === "")) {
-    desiredModel = "meta/muse-ember-1.1:free";
-  }
-  // Clear stale cached models from previous sessions.
-  if (desiredModel && !currentModel) {
-    modelEl.value = desiredModel;
-  } else {
-    modelEl.value = currentModel;
-  }
+  // Never invent a model: show what this tab applied, else the saved setup's model.
+  modelEl.value = currentModel || selectedProfile?.model || "";
   // The key shown comes from the same source as the router and model the engine
   // uses, so it never shows another setup's key next to this tab's router.
   keyEl.value = loadTabByokSetup(selectedProfile).key;
@@ -1233,6 +1225,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     }
     const res = upsertByokProfile(draft, { select: true });
     if (!res.profile) return null;
+    // Confirm the browser really stored it (private mode / quota can fail silently).
+    try {
+      if (!localStorage.getItem("nsweb-byok-profiles-v1")) throw new Error("empty");
+    } catch {
+      setProfileHint("This browser blocked saving (storage disabled or full). The setup works for this tab only.", "warn");
+    }
     profileStore = res.store;
     selectedProfile = res.profile;
     profileNameEl.value = res.profile.name;
@@ -1403,12 +1401,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
 
     const shown = availableModels.slice(0, 6);
     const remainder = availableModels.length - shown.length;
-    const msg = `Model "${model}" is not published by this upstream. Available: ${shown.join(", ")}${remainder > 0 ? `, and ${remainder} more` : ""}.`;
+    // The /models list can be partial or stale, so warn but never block saving or chatting.
+    const msg = `Note: model "${model}" was not in the provider's model list (${shown.join(", ")}${remainder > 0 ? `, and ${remainder} more` : ""}). Using it anyway.`;
     setProfileHint(msg, "warn");
-    root.querySelector(".ns-settings").open = true;
-    focusModelField();
-    addBubble(msgs, "bot", `⚠️ ${msg}`);
-    return false;
+    return true;
   };
   // Put back the site's own settings in place of those a provider's key filled in,
   // leaving any field the visitor has changed.
