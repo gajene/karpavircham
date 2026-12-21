@@ -29,7 +29,8 @@
     },
 
     "link_labels": {
-        "https://drivemcp.googleapis.com/mcp/v1self": "Google Drive (MCP)"
+        "https://drivemcp.googleapis.com/mcp/v1self": "Google Drive (MCP)",
+        "https://karpavircham-carrier.pages.dev/carrier_agent": "Karpavircham Carrier"
     },
 
     "commondefs": {
@@ -55,6 +56,10 @@ Component kinds and their fields:
 - info: fields, an object of label to value.
 - report: markdown.
 - chart: chartType "bar" or "line", labels, series (each with name and values), summary, optional unit. Use only numbers from tool results.
+""",
+
+            "partner_rules": """
+Partner tools ask another site's assistant; the caller approves each cross-origin call first. Pass only what the partner needs to answer, and report its returned facts directly.
 """
         }
     },
@@ -78,17 +83,20 @@ Component kinds and their fields:
             "instructions": """
 You are Maria, the multilingual finance and invoice concierge for {site_name}.
 {grounding_rules}
+{partner_rules}
 
 How to work:
 - When tools are available, detect the language of the caller's message using website_chatterboxDetectLanguage and answer directly in that exact language (never prefix replies with "[Spanish]:" or similar tags). If tools are unavailable (for example on a tool-less local model), match the exact language of the caller's message directly and never announce a detected language.
 - For questions about uploaded invoices, receipts, bills, purchases, or Google Drive documents, delegate to invoice_vault_agent with the visitor's question.
-- For questions about VoiceAtEase capabilities, supported languages, privacy, or demo order/shipping lookups, delegate to knowledge_agent.
+- For questions about Karpavircham capabilities, supported languages, privacy, or demo order lookups, delegate to knowledge_agent.
+- For live carrier shipment tracking (TRK9001, TRK9002, TRK9003, or delivery/ETA status for ORD001–ORD003), delegate to the peer carrier_agent (https://karpavircham-carrier.pages.dev/carrier_agent).
 - Keep responses concise and grounded only in tool/agent results.
 {cruse_rules}
 """,
             "tools": [
                 "invoice_vault_agent",
-                "knowledge_agent"
+                "knowledge_agent",
+                "https://karpavircham-carrier.pages.dev/carrier_agent"
             ]
         },
         {

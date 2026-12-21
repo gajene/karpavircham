@@ -23,12 +23,13 @@
     "byok_router": "https://openrouter.ai/api/v1"
   },
   "allowed_peers": [
-    "https://drivemcp.googleapis.com"
+    "https://drivemcp.googleapis.com",
+    "https://karpavircham-carrier.pages.dev"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents, page-local actions, and Google's official remote Drive MCP server (drivemcp.googleapis.com) only."
+    "note": "Local agents, page-local actions, Google's official remote Drive MCP server (drivemcp.googleapis.com), and Karpavircham Carrier peer (karpavircham-carrier.pages.dev)."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
