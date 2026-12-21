@@ -11,11 +11,11 @@
 
 import { Auth, SCOPES, DRIVE_FILE_SCOPE, DRIVE_READ_SCOPE, unionScopes } from "./auth.js?v=live-voice-v33";
 import { detectLanguageText, suspiciousForeignText, tamilScriptEnglishText, translateText } from "./site-actions.js?v=live-voice-v33";
-import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v33";
+import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v34";
 import { detectVisionFileKind, resolveVisionProfile } from "./receipt-vision.js?v=live-voice-v33";
 
 /** Build stamp — proves which site.js is live (cache check). Bump on speech changes. */
-const BUILD_STAMP = "live-voice-v33";
+const BUILD_STAMP = "live-voice-v34";
 console.log("[VoiceAtEase] build:", BUILD_STAMP);
 
 /* Google Drive MCP (official remote server, Streamable HTTP + OAuth):
