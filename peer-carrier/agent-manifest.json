@@ -1,0 +1,77 @@
+{
+  "brand": "Karpavircham Carrier",
+  "networks": [
+    {
+      "name": "carrier_agent",
+      "front_man": "carrier_dispatcher",
+      "hocon": "./carrier_agent.network.json",
+      "description": "Independent carrier and delivery tracking agent for Karpavircham (second-origin peer). Tracks shipments by tracking ID or order ID.",
+      "tags": [
+        "agentified-website",
+        "carrier",
+        "peer-agent"
+      ],
+      "sample_queries": [
+        "Track shipment TRK9002",
+        "Where is order ORD003?",
+        "List all active shipments"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Read-only carrier tracking peer; answers callers over its action bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "carrier_agent",
+    "front_man": "carrier_dispatcher",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2563eb"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "carrier_agent",
+        "front_man": "carrier_dispatcher",
+        "aliases": [
+          "carrier_agent",
+          "carrier_dispatcher"
+        ],
+        "url": "carrier_agent"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./carrier-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "trackShipment",
+      "listShipments"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "carrier_agent"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

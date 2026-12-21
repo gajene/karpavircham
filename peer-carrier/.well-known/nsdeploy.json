@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "carrier_agent",
+      "front_man": "carrier_dispatcher",
+      "aliases": [
+        "carrier_agent",
+        "carrier_dispatcher"
+      ],
+      "url": "carrier_agent"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
