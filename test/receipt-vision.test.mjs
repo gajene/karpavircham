@@ -277,6 +277,42 @@ test("resolveVisionProfile defaults to Gemini, avoids non-vision profiles in Aut
   assert.equal(resolveVisionProfile(), null);
 });
 
+test("resolveVisionProfile supports any selected vision-capable provider (OpenRouter, OpenAI, etc.) in Auto mode", () => {
+  resetStorage();
+  upsertByokProfile({
+    id: "or-vl",
+    name: "OpenRouter VL",
+    router: "https://openrouter.ai/api/v1",
+    model: "nvidia/nemotron-3.5-super-vl:free",
+    key: "sk-or-v1-testkey",
+  });
+  const vl = resolveVisionProfile();
+  assert.equal(vl?.profileId, "or-vl");
+  assert.equal(vl?.model, "nvidia/nemotron-3.5-super-vl:free");
+
+  upsertByokProfile({
+    id: "or-gemma4",
+    name: "OpenRouter Gemma 4",
+    router: "https://openrouter.ai/api/v1",
+    model: "google/gemma-4-31b-it:free",
+    key: "sk-or-v1-testkey",
+  });
+  const g4 = resolveVisionProfile();
+  assert.equal(g4?.profileId, "or-gemma4");
+  assert.equal(g4?.model, "google/gemma-4-31b-it:free");
+
+  upsertByokProfile({
+    id: "openai-4o",
+    name: "OpenAI",
+    router: "https://api.openai.com/v1",
+    model: "gpt-4o",
+    key: "sk-test-openai",
+  });
+  const oai = resolveVisionProfile();
+  assert.equal(oai?.profileId, "openai-4o");
+  assert.equal(oai?.model, "gpt-4o");
+});
+
 test("indexUploadedFile indexes uploaded invoice images via Gemini vision so Maria can search them, with honest fallback", async () => {
   resetStorage();
   const invoiceImg = fakeFile("vendor-invoice-dec.jpg", "image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));

@@ -121,9 +121,33 @@ export function isOpenWeightVisionModel(model) {
   const m = String(model || "").toLowerCase().trim();
   if (!m) return false;
   return (
-    /(?:^|[/:_-])(vision|llava|bakllava|minicpm-v|moondream|pixtral|internvl|cogvlm|gemma3|gemma4)(?:$|[/:_-])/.test(m) ||
+    /(?:^|[/:_-])(vision|llava|bakllava|minicpm-v|moondream|pixtral|internvl|cogvlm|gemma-?3|gemma-?4|llama-?4|omni)(?:$|[/:_-])/.test(m) ||
     /(?:^|[0-9./:_-])vl(?:$|[/:_-])/.test(m)
   );
+}
+
+/** True when a cloud model name supports image/multimodal inputs. */
+export function isMultimodalVisionModel(model) {
+  const m = String(model || "").toLowerCase().trim();
+  if (!m) return false;
+  return (
+    isOpenWeightVisionModel(m) ||
+    /(?:^|[/:_-])(gemini|gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|o1|o3|o4|claude-3|claude-4|claude-sonnet|claude-opus|claude-haiku|grok-2-vision|grok-vision|nova-pro|nova-lite)(?:$|[/:_-])/.test(m)
+  );
+}
+
+/**
+ * True when a BYOK profile (Gemini, Ollama, OpenRouter, OpenAI, Anthropic,
+ * or custom OpenAI-compatible router) is configured and supports vision.
+ */
+export function isVisionCapableProfile(profile) {
+  if (!profile || typeof profile !== "object") return false;
+  if (isGeminiLikeProfile(profile) || isOllamaVisionProfile(profile)) return true;
+  const key = String(profile.key || "").trim();
+  const router = resolveByokRouter(profile.router || "");
+  if (!router || router === "browser://mock") return false;
+  if (!isLocalOrOllamaRouter(router) && (!key || key === "demo")) return false;
+  return isMultimodalVisionModel(profile.model || "");
 }
 
 /**
@@ -241,18 +265,18 @@ export function resolveVisionProfile(overrides = {}) {
     return null;
   }
 
-  // Default "auto" mode: prefer the currently selected Gemini profile, then
-  // this tab's active setup if Gemini, then any saved Gemini profile, then
-  // a selected/saved local Ollama open-weight vision profile.
+  // Default "auto" mode: use the currently selected/active vision-capable
+  // profile regardless of provider (Gemini, OpenRouter, OpenAI, Anthropic,
+  // Ollama, or custom), then fall back to any saved Gemini / Ollama / vision profile.
   const selected = getSelectedByokProfile(store);
-  if (isGeminiLikeProfile(selected)) {
+  if (isVisionCapableProfile(selected)) {
     const resolved = buildResolvedConfig(selected, pref.model);
     if (resolved) return resolved;
   }
 
   const tab = overrides?.tabSetup ?? loadTabByokSetup(selected);
-  if (isGeminiLikeProfile(tab)) {
-    const resolved = buildResolvedConfig({ ...tab, name: "Active Gemini key" }, pref.model);
+  if (isVisionCapableProfile(tab)) {
+    const resolved = buildResolvedConfig({ ...tab, name: tab?.name || "Active vision key" }, pref.model);
     if (resolved) return resolved;
   }
 
@@ -261,19 +285,14 @@ export function resolveVisionProfile(overrides = {}) {
     return buildResolvedConfig(anyGemini, pref.model);
   }
 
-  if (isOllamaVisionProfile(selected)) {
-    const resolved = buildResolvedConfig(selected, pref.model);
-    if (resolved) return resolved;
-  }
-
-  if (isOllamaVisionProfile(tab)) {
-    const resolved = buildResolvedConfig({ ...tab, name: "Ollama (active setup)" }, pref.model);
-    if (resolved) return resolved;
-  }
-
   const anyOllama = profiles.find((p) => isOllamaVisionProfile(p));
   if (anyOllama) {
     return buildResolvedConfig(anyOllama, pref.model);
+  }
+
+  const anyVision = profiles.find((p) => isVisionCapableProfile(p));
+  if (anyVision) {
+    return buildResolvedConfig(anyVision, pref.model);
   }
 
   return null;
@@ -623,6 +642,9 @@ export async function extractReceiptWithVision(file, opts = {}) {
       "Content-Type": "application/json",
       ...(vision.apiKey ? { Authorization: `Bearer ${vision.apiKey}` } : {}),
     };
+    if (/api\.anthropic\.com/i.test(vision.router)) {
+      headers["anthropic-dangerous-direct-browser-access"] = "true";
+    }
 
     let resp;
     try {
