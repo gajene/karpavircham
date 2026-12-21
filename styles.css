@@ -1215,7 +1215,13 @@ body.embed-mode .settings-content {
 /* ================= RUNTIME THEMING ================= */
 /* Point the runtime's own CSS variables at the brand accent so spinners,
    badges, consent cards and the settings drawer follow the chosen theme. */
-#agent-app { --ns-primary: var(--accent); --ns-bg: var(--bg); --ns-fg: var(--text); }
+#agent-app {
+  --ns-primary: var(--accent);
+  --ns-bg: var(--bg);
+  --ns-fg: var(--text);
+  --ns-panelbg: var(--surface);
+  --ns-border: var(--border);
+}
 
 /* Dark-theme the runtime's settings drawer (was rendering light) */
 #agent-app .ns-settings { border-top: none; color: var(--text); }
