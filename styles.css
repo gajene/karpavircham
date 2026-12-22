@@ -4,14 +4,14 @@
    Brand palette follows the color-psychology set (image 2): orange is the
    default; violet, blue and green are selectable on the theme page. */
 :root {
-  --bg: #141417;
-  --sidebar: #101012;
+  --bg: #0b0c0e;
+  --sidebar: #18191d;
   --border: rgba(255, 255, 255, 0.08);
   --text: #f4f4f6;
   --muted: #8e8e98;
   --accent: #f97316;
   --accent2: #fdba74;
-  --surface: #1d1d21;
+  --surface: #15161a;
 }
 :root[data-theme="orange"] { --accent: #f97316; --accent2: #fdba74; }
 :root[data-theme="blue"]   { --accent: #38bdf8; --accent2: #60a5fa; }

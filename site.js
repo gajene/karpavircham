@@ -161,6 +161,30 @@ function deriveConversationTitle(messages = []) {
   return base.length > 56 ? `${base.slice(0, 55)}…` : base;
 }
 
+function formatSavedMarkdownHtml(raw) {
+  const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const lines = String(raw || "").split(/\r?\n/);
+  const out = [];
+  let inList = false;
+  for (const line of lines) {
+    const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+    if (bullet) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push(`<li>${inline(bullet[1])}</li>`);
+      continue;
+    }
+    if (inList) { out.push("</ul>"); inList = false; }
+    const trimmed = line.trim();
+    if (!trimmed) { out.push("<br>"); continue; }
+    out.push(`<p>${inline(trimmed)}</p>`);
+  }
+  if (inList) out.push("</ul>");
+  return out.join("");
+}
+
 const History = {
   KEY: "voiceatease-history-v1",
   activeId: null,
@@ -254,6 +278,8 @@ const History = {
         div.className = isUser ? "ns-msg user" : (m.rich ? "ns-msg bot ns-rich" : "ns-msg bot");
         if (!isUser && m.html) {
           div.innerHTML = m.html;
+        } else if (!isUser) {
+          div.innerHTML = formatSavedMarkdownHtml(m.text);
         } else {
           div.textContent = m.text;
         }
