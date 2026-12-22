@@ -11,11 +11,11 @@
 
 import { Auth, SCOPES, DRIVE_FILE_SCOPE, DRIVE_READ_SCOPE, unionScopes } from "./auth.js?v=live-voice-v33";
 import { detectLanguageText, suspiciousForeignText, tamilScriptEnglishText, translateText } from "./site-actions.js?v=live-voice-v33";
-import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v38";
-import { detectVisionFileKind, resolveVisionProfile } from "./receipt-vision.js?v=live-voice-v38";
+import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v39";
+import { detectVisionFileKind, resolveVisionProfile } from "./receipt-vision.js?v=live-voice-v39";
 
 /** Build stamp — proves which site.js is live (cache check). Bump on speech changes. */
-const BUILD_STAMP = "live-voice-v38";
+const BUILD_STAMP = "live-voice-v39";
 console.log("[VoiceAtEase] build:", BUILD_STAMP);
 
 /* Google Drive MCP (official remote server, Streamable HTTP + OAuth):
@@ -161,6 +161,10 @@ function deriveConversationTitle(messages = []) {
   return base.length > 56 ? `${base.slice(0, 55)}…` : base;
 }
 
+// Use the runtime's real Markdown renderer (tables, lists, code) for older saved chats.
+let renderSavedMarkdown = null;
+import("./runtime/cruse-render.js").then((m) => { renderSavedMarkdown = m.renderMarkdown; }).catch(() => {});
+
 function formatSavedMarkdownHtml(raw) {
   const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const inline = (s) => esc(s)
@@ -279,7 +283,8 @@ const History = {
         if (!isUser && m.html) {
           div.innerHTML = m.html;
         } else if (!isUser) {
-          div.innerHTML = formatSavedMarkdownHtml(m.text);
+          if (renderSavedMarkdown) renderSavedMarkdown(div, m.text);
+          else div.innerHTML = formatSavedMarkdownHtml(m.text);
         } else {
           div.textContent = m.text;
         }
