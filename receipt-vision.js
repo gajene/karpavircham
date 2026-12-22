@@ -668,7 +668,6 @@ export async function extractReceiptWithVision(file, opts = {}) {
         body: JSON.stringify({
           model: vision.model,
           messages,
-          temperature: 0,
           stream: false,
         }),
         signal: opts.signal,
