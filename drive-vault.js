@@ -724,6 +724,7 @@ export async function indexMappedFolders(opts = {}) {
 
 /** Load whichever index is authoritative: the scope folder's index in Drive when reachable, else local. */
 async function loadBestIndex() {
+  const local = loadLocalIndex();
   if (hasGoogleConfig() && Auth.isSignedIn()) {
     try {
       const token = await driveToken(`${DRIVE_FILE_SCOPE} ${DRIVE_READ_SCOPE}`, false);
@@ -731,11 +732,24 @@ async function loadBestIndex() {
       const folderId = scope?.id || await findVaultFolderId(token);
       if (folderId) {
         const index = await loadDriveIndex(token, folderId);
+        if (index.chunks.length && local.chunks.length) {
+          const seenDocs = new Set(index.documents.map((d) => d.fileId));
+          const extraDocs = local.documents.filter((d) => !seenDocs.has(d.fileId));
+          const extraIds = new Set(extraDocs.map((d) => d.fileId));
+          const extraChunks = local.chunks.filter((c) => extraIds.has(c.doc));
+          return {
+            index: {
+              ...index,
+              documents: [...index.documents, ...extraDocs],
+              chunks: [...index.chunks, ...extraChunks],
+            },
+            storage: "drive+local",
+          };
+        }
         if (index.chunks.length) return { index, storage: "drive" };
       }
     } catch { /* fall through to local */ }
   }
-  const local = loadLocalIndex();
   return local.chunks.length ? { index: local, storage: "local" } : { index: null, storage: null };
 }
 

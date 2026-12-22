@@ -2044,12 +2044,13 @@ const Attach = {
     save.className = "attach-save";
     save.textContent = "☁ Save & index";
     save.title = "Upload to your Google Drive vault, index it there, then ask Maria about it";
-    save.addEventListener("click", async () => {
+    const runSave = async (interactive) => {
+      if (save.disabled) return;
       save.disabled = true;
       const mayExtractWithAi = Boolean(detectVisionFileKind(file) && resolveVisionProfile());
-      status.textContent = mayExtractWithAi ? "Extracting via AI…" : "Saving…";
+      status.textContent = mayExtractWithAi ? "Extracting via AI…" : "Indexing…";
       try {
-        const result = await indexUploadedFile(file, { interactive: true });
+        const result = await indexUploadedFile(file, { interactive });
         this.pending.delete(chip);
         save.remove();
         status.className = "attach-status ok";
@@ -2059,13 +2060,14 @@ const Attach = {
           : `💻 Local indexed · ${result.chunkCount} chunks${aiTag}`;
         toast(result.storage === "drive"
           ? `${file.name} saved to Drive and indexed${result.extractedViaAi ? " (extracted via AI)" : ""} — ask Maria about it`
-          : `${file.name} indexed in this browser${result.extractedViaAi ? " (extracted via AI)" : ""} — ${result.note || "connect Drive to sync it"}`);
+          : `${file.name} indexed in this browser${result.extractedViaAi ? " (extracted via AI)" : ""} — ask Maria about it`);
       } catch (err) {
         save.disabled = false;
         status.textContent = "";
-        toast(err?.message || "Could not save that file");
+        if (interactive) toast(err?.message || "Could not save that file");
       }
-    });
+    };
+    save.addEventListener("click", () => runSave(true));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
@@ -2073,6 +2075,8 @@ const Attach = {
     remove.addEventListener("click", () => { this.pending.delete(chip); chip.remove(); });
     chip.append(nameEl, status, save, remove);
     tray.appendChild(chip);
+    // Automatically extract & index as soon as the user attaches a file in chat.
+    runSave(false);
     this.pending.set(chip, file);
   },
 };
