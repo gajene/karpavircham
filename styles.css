@@ -4,6 +4,7 @@
    Brand palette follows the color-psychology set (image 2): orange is the
    default; violet, blue and green are selectable on the theme page. */
 :root {
+  color-scheme: dark;
   --bg: #0b0c0e;
   --sidebar: #18191d;
   --border: rgba(255, 255, 255, 0.08);
@@ -17,6 +18,7 @@
 :root[data-theme="blue"]   { --accent: #38bdf8; --accent2: #60a5fa; }
 /* Light keeps the orange brand on light surfaces */
 :root[data-theme="light"] {
+  color-scheme: light;
   --bg: #ffffff;
   --sidebar: #f7f7fa;
   --border: rgba(15, 23, 42, 0.1);
@@ -632,10 +634,23 @@ a { color: var(--accent); }
 /* Message column */
 #agent-app .ns-msgs {
   width: 100%;
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 1.5rem 1.75rem 1.25rem;
+  max-width: none;
+  margin: 0;
+  padding: 1.5rem max(1.75rem, calc((100% - var(--content-max, 920px)) / 2)) 1.25rem;
   gap: 1.25rem;
+}
+#agent-app .ns-msgs::-webkit-scrollbar { width: 10px; }
+#agent-app .ns-msgs::-webkit-scrollbar-track { background: transparent; }
+#agent-app .ns-msgs::-webkit-scrollbar-thumb {
+  background: #5a5a60;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+#agent-app .ns-msgs::-webkit-scrollbar-thumb:hover {
+  background: #73737a;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 #agent-app .ns-msg.bot {
@@ -1536,7 +1551,7 @@ body.embed-mode .settings-content {
 
 /* One centered column for hero, messages and composer */
 :root { --content-max: 920px; }
-#agent-app .ns-msgs { max-width: 920px; margin-inline: auto; width: 100%; }
+#agent-app .ns-msgs { max-width: none; width: 100%; }
 #agent-app .ns-inputbar { max-width: 920px; margin-inline: auto; }
 
 /* Hero subhead, capability chips, primary mic CTA */
