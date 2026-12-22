@@ -646,17 +646,65 @@ class SiteActions {
     };
   }
 
+  static normalizeCountryName(raw) {
+    const c = String(raw || "").trim();
+    if (!c) return "";
+    const aliases = {
+      us: "United States", usa: "United States", "u.s.": "United States", "u.s.a.": "United States", america: "United States",
+      uk: "United Kingdom", "u.k.": "United Kingdom", britain: "United Kingdom", "great britain": "United Kingdom", england: "United Kingdom",
+      holland: "Netherlands", nl: "Netherlands", "the netherlands": "Netherlands",
+      deutschland: "Germany", de: "Germany",
+      fr: "France",
+      "españa": "Spain", espana: "Spain", es: "Spain",
+      italia: "Italy", it: "Italy",
+      uae: "United Arab Emirates",
+    };
+    return aliases[c.toLowerCase()] || c;
+  }
+
+  static normalizeProductCandidates(raw) {
+    const clean = String(raw || "").trim();
+    if (!clean) return [];
+    const candidates = [];
+    const add = (v) => { const s = String(v || "").trim(); if (s && !candidates.includes(s)) candidates.push(s); };
+    add(clean);
+    const noUnits = clean
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|mg|lb|lbs|oz|ml|l|cl|fl\s*oz|gal|ct|pk|pack|pcs?)\b/gi, " ")
+      .replace(/[#*]?\b\d{2,}\b/g, " ")
+      .replace(/[^a-zA-Z0-9\s'-]/g, " ")
+      .replace(/\borg\b/gi, "organic")
+      .replace(/\bwhl\b/gi, "whole")
+      .replace(/\s+/g, " ")
+      .trim();
+    add(noUnits);
+    const stop = new Set(["the", "and", "for", "with", "fresh", "organic", "natural", "whole", "pack", "size", "brand", "select", "grade", "extra", "pure", "item", "bag", "box", "bottle", "can", "jar"]);
+    const words = (noUnits || clean).split(/\s+/).filter((w) => w.length >= 3 && !stop.has(w.toLowerCase()));
+    if (words.length >= 2) {
+      add(words.slice(-2).join(" "));
+      add(words.slice(0, 2).join(" "));
+    }
+    for (let i = words.length - 1; i >= 0; i--) {
+      const w = words[i];
+      add(w);
+      if (/ies$/i.test(w) && w.length > 4) add(`${w.slice(0, -3)}y`);
+      else if (/oes$/i.test(w) && w.length > 4) add(w.slice(0, -2));
+      else if (/s$/i.test(w) && !/ss$/i.test(w) && w.length > 3) add(w.slice(0, -1));
+    }
+    return candidates;
+  }
+
   static openPricesCompareAction() {
     return {
       name: "openPricesCompare",
       description:
-        "Look up real, crowdsourced grocery/product prices across countries using the free Open Food Facts Open Prices API (no key required). Call when the visitor asks how much an item costs in another country or wants to compare a receipt item globally.",
+        "Look up real, crowdsourced grocery/product prices across countries using the free Open Food Facts Open Prices API (no key required). Automatically normalizes invoice/receipt item names (weights, plurals, codes) and country aliases, and falls back to global prices if a specific country has no entries.",
       effect: "read",
       inputSchema: {
         type: "object",
         properties: {
           product: { type: "string", minLength: 1, maxLength: 120, description: "Product name or barcode (e.g., milk, olive oil, coffee)." },
-          country: { type: "string", maxLength: 80, description: "Optional country filter (e.g., France, Germany, United States)." },
+          country: { type: "string", maxLength: 80, description: "Optional country filter (e.g., Netherlands, France, Germany, United States)." },
         },
         required: ["product"],
         additionalProperties: false,
@@ -666,26 +714,54 @@ class SiteActions {
         if (!q) return { ok: false, reason: "Product name is required." };
         try {
           const isBarcode = /^\d{8,14}$/.test(q);
-          let code = isBarcode ? q : "";
-          let matchedName = q;
-          if (!code) {
-            const prodUrl = `https://prices.openfoodfacts.org/api/v1/products?product_name__like=${encodeURIComponent(q)}&order_by=-price_count&size=5`;
-            const pr = await fetch(prodUrl, { signal: AbortSignal.timeout?.(8000) });
-            if (!pr.ok) return { ok: false, reason: `Open Prices product lookup failed (${pr.status}).` };
-            const pd = await pr.json();
-            const best = (pd?.items || []).find((x) => (x?.price_count || 0) > 0) || pd?.items?.[0];
-            if (!best?.code) return { ok: false, reason: `No matching products found on Open Prices for "${q}".` };
-            code = best.code;
-            matchedName = best.product_name || q;
+          const matchedProducts = isBarcode ? [{ code: q, product_name: q }] : [];
+          let matchedQuery = q;
+          if (!isBarcode) {
+            const candidates = SiteActions.normalizeProductCandidates(q);
+            for (const cand of candidates) {
+              const prodUrl = `https://prices.openfoodfacts.org/api/v1/products?product_name__like=${encodeURIComponent(cand)}&order_by=-price_count&size=5`;
+              const pr = await fetch(prodUrl, { signal: AbortSignal.timeout?.(8000) });
+              if (!pr.ok) continue;
+              const pd = await pr.json();
+              const hits = (pd?.items || []).filter((x) => x?.code && (x?.price_count || 0) > 0);
+              if (hits.length) {
+                matchedProducts.push(...hits.slice(0, 3));
+                matchedQuery = cand;
+                break;
+              }
+            }
+            if (!matchedProducts.length) return { ok: false, reason: `No matching products found on Open Prices for "${q}".` };
           }
-          const params = new URLSearchParams({ product_code: code, order_by: "-date", size: "8" });
-          if (String(country || "").trim()) params.set("location_osm_address_country__like", String(country).trim());
-          const res = await fetch(`https://prices.openfoodfacts.org/api/v1/prices?${params}`, { signal: AbortSignal.timeout?.(8000) });
-          if (!res.ok) return { ok: false, reason: `Open Prices price lookup failed (${res.status}).` };
-          const data = await res.json();
+          const wantCountry = SiteActions.normalizeCountryName(country);
+          let chosen = matchedProducts[0];
+          let data = null;
+          let note = "";
+          if (wantCountry) {
+            for (const prod of matchedProducts) {
+              const params = new URLSearchParams({ product_code: prod.code, location_osm_address_country__like: wantCountry, order_by: "-date", size: "8" });
+              const res = await fetch(`https://prices.openfoodfacts.org/api/v1/prices?${params}`, { signal: AbortSignal.timeout?.(8000) });
+              if (!res.ok) continue;
+              const d = await res.json();
+              if ((d?.items || []).length) {
+                chosen = prod;
+                data = d;
+                break;
+              }
+            }
+          }
+          if (!data) {
+            const globalParams = new URLSearchParams({ product_code: chosen.code, order_by: "-date", size: "8" });
+            const gRes = await fetch(`https://prices.openfoodfacts.org/api/v1/prices?${globalParams}`, { signal: AbortSignal.timeout?.(8000) });
+            if (!gRes.ok) return { ok: false, reason: `Open Prices price lookup failed (${gRes.status}).` };
+            data = await gRes.json();
+            if (wantCountry) {
+              note = `No entries found specifically in ${wantCountry} for "${chosen.product_name || q}"; showing available countries instead.`;
+            }
+          }
+          const matchedName = chosen.product_name || q;
           const items = (data?.items || []).map((x) => ({
             product: x.product_name || x.product?.product_name || matchedName,
-            code,
+            code: chosen.code,
             price: x.price,
             currency: x.currency,
             store: x.location?.osm_name || "",
@@ -693,8 +769,16 @@ class SiteActions {
             country: x.location?.osm_address_country || "",
             date: x.date || "",
           }));
-          if (!items.length) return { ok: false, reason: `No price entries found for "${matchedName}"${country ? ` in ${country}` : ""}.` };
-          return { ok: true, source: "Open Food Facts — Open Prices (live)", product: matchedName, code, prices: items };
+          if (!items.length) return { ok: false, reason: `No price entries found for "${matchedName}"${wantCountry ? ` in ${wantCountry}` : ""}.` };
+          return {
+            ok: true,
+            source: "Open Food Facts — Open Prices (live)",
+            product: matchedName,
+            matchedQuery,
+            code: chosen.code,
+            ...(note ? { note } : {}),
+            prices: items,
+          };
         } catch (err) {
           return { ok: false, reason: err?.message || "Open Prices lookup failed." };
         }
