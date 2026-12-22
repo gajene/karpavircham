@@ -78,6 +78,13 @@ export const EXTRACTION_PROMPT = [
   "- If the image is not a receipt/bill/invoice or no merchant and amounts are readable, return {\"error\":\"unreadable\"}.",
 ].join("\n");
 
+export const LENIENT_EXTRACTION_PROMPT = [
+  "The attached image is a photo or scan of a receipt, bill, or invoice. It may be slightly blurry, rotated, or cropped; do your best to read it.",
+  "Respond ONLY with one strict JSON object, no markdown or commentary:",
+  '{"store":"","total":0.00,"date":"YYYY-MM-DD or empty","invoiceNumber":"","currency":"USD","items":[{"name":"","price":0.00,"category":"General"}]}',
+  "Use your best reading of the merchant name (the logo or header text is fine) and the final amount paid. Never answer with an error; if something is unclear, leave it empty or use [] for items.",
+].join("\n");
+
 function lsGet(key) {
   try { return typeof localStorage !== "undefined" ? localStorage.getItem(key) : null; } catch { return null; }
 }
@@ -351,7 +358,33 @@ export async function imageFileToDataUrl(file, mimeHint = "") {
   const mime = mimeHint || (info?.kind === "image" ? info.mimeType : "") || "image/jpeg";
   const buffer = await file.arrayBuffer();
   if (!buffer || !buffer.byteLength) throw new Error("Image file is empty.");
+  // Phone photos are often 4000px / 5+ MB. Many vision models (especially free tiers)
+  // fail or return "unreadable" on them, so shrink in the browser to a sharp 2000px JPEG.
+  const small = await downscaleImageToDataUrl(file, buffer.byteLength);
+  if (small) return small;
   return `data:${mime};base64,${bytesToBase64(new Uint8Array(buffer))}`;
+}
+
+async function downscaleImageToDataUrl(file, byteLength, maxSide = 2000) {
+  try {
+    if (typeof createImageBitmap !== "function" || typeof document === "undefined") return null;
+    if (/gif/i.test(file.type || "")) return null;
+    const bmp = await createImageBitmap(file);
+    const longSide = Math.max(bmp.width, bmp.height);
+    if (longSide <= maxSide && byteLength < 1_500_000) { bmp.close?.(); return null; }
+    const scale = Math.min(1, maxSide / longSide);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    return canvas.toDataURL("image/jpeg", 0.9);
+  } catch {
+    return null;
+  }
 }
 
 let _pdfJsPromise = null;
@@ -645,13 +678,6 @@ export async function extractReceiptWithVision(file, opts = {}) {
       return { ok: false, reason: "No image pages produced from file." };
     }
 
-    const messages = [
-      {
-        role: "user",
-        content: buildVisionMessageContent(dataUrls),
-      },
-    ];
-
     const headers = {
       "Content-Type": "application/json",
       ...(vision.apiKey ? { Authorization: `Bearer ${vision.apiKey}` } : {}),
@@ -660,46 +686,56 @@ export async function extractReceiptWithVision(file, opts = {}) {
       headers["anthropic-dangerous-direct-browser-access"] = "true";
     }
 
-    let resp;
-    try {
-      resp = await fetchImpl(`${vision.router.replace(/\/$/, "")}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: vision.model,
-          messages,
-          stream: false,
-        }),
-        signal: opts.signal,
-      });
-    } catch (netErr) {
-      if (isLocalOrOllamaRouter(vision.router)) {
-        const origin = typeof location !== "undefined" ? location.origin : "this site";
-        return {
-          ok: false,
-          reason: `Could not reach Ollama at ${vision.router}. Confirm Ollama is running and allow ${origin} in OLLAMA_ORIGINS.`,
-        };
+    const callModel = async (prompt) => {
+      let resp;
+      try {
+        resp = await fetchImpl(`${vision.router.replace(/\/$/, "")}/chat/completions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            model: vision.model,
+            messages: [{ role: "user", content: buildVisionMessageContent(dataUrls, prompt) }],
+            stream: false,
+          }),
+          signal: opts.signal,
+        });
+      } catch (netErr) {
+        if (isLocalOrOllamaRouter(vision.router)) {
+          const origin = typeof location !== "undefined" ? location.origin : "this site";
+          return { fail: {
+            ok: false,
+            reason: `Could not reach Ollama at ${vision.router}. Confirm Ollama is running and allow ${origin} in OLLAMA_ORIGINS.`,
+          } };
+        }
+        throw netErr;
       }
-      throw netErr;
-    }
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => "");
+        const keyHint = (resp.status === 401 || resp.status === 403)
+          ? ` (${vision.model}, key ${vision.apiKey ? `...${vision.apiKey.slice(-4)}` : "missing"})`
+          : "";
+        return { fail: { ok: false, reason: `Vision HTTP ${resp.status}${keyHint}: ${errBody.slice(0, 200)}`.trim() } };
+      }
+      const content = readCompletionContent(await resp.text());
+      return { content, parsed: parseReceiptJson(content) };
+    };
 
-    if (!resp.ok) {
-      const errBody = await resp.text().catch(() => "");
-      const keyHint = (resp.status === 401 || resp.status === 403)
-        ? ` (${vision.model}, key ${vision.apiKey ? `...${vision.apiKey.slice(-4)}` : "missing"})`
-        : "";
-      return {
-        ok: false,
-        reason: `Vision HTTP ${resp.status}${keyHint}: ${errBody.slice(0, 200)}`.trim(),
-      };
+    let attempt = await callModel(EXTRACTION_PROMPT);
+    if (attempt.fail) return attempt.fail;
+    // A weak model may answer "unreadable" or prose on a perfectly legible receipt. Retry
+    // once with a lenient prompt before giving up.
+    if (!attempt.parsed.ok) {
+      console.warn("[ReceiptVision] first pass failed:", attempt.parsed.reason, String(attempt.content).slice(0, 200));
+      const retry = await callModel(LENIENT_EXTRACTION_PROMPT);
+      if (retry.fail) return retry.fail;
+      if (retry.parsed.ok) attempt = retry;
     }
-
-    const rawBody = await resp.text();
-    const content = readCompletionContent(rawBody);
-    const parsed = parseReceiptJson(content);
+    const parsed = attempt.parsed;
     if (!parsed.ok) {
-      console.warn("[ReceiptVision] parse failed:", parsed.reason, content.slice(0, 200));
-      return parsed;
+      console.warn("[ReceiptVision] parse failed:", parsed.reason, String(attempt.content).slice(0, 200));
+      return /^unreadable$/i.test(parsed.reason)
+        ? { ok: false, reason: `The model (${vision.model}) could not read this image. Try a sharper, well-lit, full-page photo, or a stronger vision model.` }
+        : parsed;
     }
 
     const text = formatReceiptForIndex(parsed.data, file.name || "");
