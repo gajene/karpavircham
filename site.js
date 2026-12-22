@@ -198,12 +198,20 @@ const History = {
     if (!msgsEl) return;
     const messages = [];
     for (const el of msgsEl.children) {
-      if (!el.classList?.contains("ns-msg")) continue;
+      const isMsg = el.classList?.contains("ns-msg");
+      const isRich = el.classList?.contains("ns-rich");
+      if (!isMsg && !isRich) continue;
       if (el.classList.contains("ns-turn-status") || el.classList.contains("ns-consent") || el.classList.contains("ns-linker")) continue;
       if (el.style.display === "none") continue;
       const text = (el.textContent || "").trim();
       if (!text) continue;
-      messages.push({ role: el.classList.contains("user") ? "user" : "bot", text });
+      const role = el.classList.contains("user") ? "user" : "bot";
+      const entry = { role, text };
+      if (role === "bot" && el.innerHTML) {
+        entry.html = el.innerHTML;
+        if (isRich) entry.rich = true;
+      }
+      messages.push(entry);
     }
     if (!messages.length) return;
     const list = this.load();
@@ -242,9 +250,20 @@ const History = {
           ];
       for (const m of saved) {
         const div = document.createElement("div");
-        div.className = `ns-msg ${m.role === "user" ? "user" : "bot"}`;
-        div.textContent = m.text;
+        const isUser = m.role === "user";
+        div.className = isUser ? "ns-msg user" : (m.rich ? "ns-msg bot ns-rich" : "ns-msg bot");
+        if (!isUser && m.html) {
+          div.innerHTML = m.html;
+        } else {
+          div.textContent = m.text;
+        }
         msgsEl.appendChild(div);
+      }
+      if (AssistantMount._engine && Array.isArray(item.messages) && item.messages.length) {
+        AssistantMount._engine.history = item.messages
+          .filter((m) => m && m.text && !m.text.startsWith("⚠️") && m.text !== "Stopped.")
+          .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }))
+          .slice(-24);
       }
       msgsEl.scrollTop = msgsEl.scrollHeight;
       document.getElementById("agent-app")?.classList.add("in-conversation");
@@ -1355,6 +1374,7 @@ class AssistantMount {
       }
 
       const booted = await boot("#agent-app", { originUrl: siteBase });
+      this._engine = booted?.engine || null;
       console.log("[VoiceAtEase] Runtime booted!");
 
       // NOTE: site actions load automatically from agent-manifest.json
