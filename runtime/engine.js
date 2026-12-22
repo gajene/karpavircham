@@ -562,6 +562,7 @@ export class Engine {
     // is accepted only until this turn closes; callers can use the boolean to
     // fall back to starting a normal follow-up turn after a completion race.
     stream.steer = (text) => turnControl.steer(text);
+    stream.abort = () => turnControl.cancel();
     return stream;
   }
 

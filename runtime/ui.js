@@ -622,10 +622,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   function setTurnInputState(active) {
     inputBar.dataset.turnActive = String(active);
     inputBar.classList.toggle("ns-steering-active", active);
-    sendBtn.classList.toggle("ns-send-steering", active);
-    sendBtn.textContent = active ? "Update" : "Send";
-    sendBtn.title = active ? "Add guidance to the running turn" : "Send a new request";
-    input.placeholder = active ? "Add guidance while the agents work…" : idlePlaceholder;
+    sendBtn.classList.toggle("ns-send-stop", active);
+    sendBtn.textContent = active ? "Stop" : "Send";
+    sendBtn.title = active ? "Stop generating" : "Send a new request";
+    input.placeholder = active ? "Generating response…" : idlePlaceholder;
     newChatBtn.disabled = active;
   }
 
@@ -647,18 +647,26 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     }
     text = (text || "").trim();
     if (!text || activeTurnStream) return false;
-    if (!await validateConfiguredModel()) return false;
     input.value = "";
     addBubble(msgs, "user", text);
     currentBot = null;
-    const stream = engine.streamTurn(text, { interaction, slyData: { backend_token: "demo-customer-token-123" } });
-    activeTurnStream = stream;
     setTurnInputState(true);
+    let aborted = false;
+    const preController = { abort: () => { aborted = true; } };
+    activeTurnStream = preController;
     try {
+      if (!await validateConfiguredModel() || aborted) return false;
+      const stream = engine.streamTurn(text, { interaction, slyData: { backend_token: "demo-customer-token-123" } });
+      activeTurnStream = stream;
       let result = null;
       for await (const event of stream) {
+        if (aborted) break;
         if (event.visibility !== "developer" && event.type !== "agent.output.delta") turnStatusController.handle(event);
         if (event.type === "turn.completed") result = event.result;
+      }
+      if (aborted) {
+        addBubble(msgs, "bot", "Stopped.");
+        return false;
       }
       if (!result) throw new Error("The agent turn ended without a result.");
       turnStatusController.finalAnswerStarted();
@@ -672,27 +680,28 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
     } catch (err) {
       turnStatusController.clear();
-      addBubble(msgs, "bot", "⚠️ " + err.message);
+      if (err?.name === "AbortError" || aborted) {
+        addBubble(msgs, "bot", "Stopped.");
+      } else {
+        addBubble(msgs, "bot", "⚠️ " + err.message);
+      }
     } finally {
       turnStatusController.clear();
-      if (activeTurnStream === stream) activeTurnStream = null;
+      if (activeTurnStream) activeTurnStream = null;
       setTurnInputState(false);
       currentBot = null;
     }
     return true;
   }
   const send = () => {
+    if (activeTurnStream) {
+      activeTurnStream.abort?.();
+      activeTurnStream = null;
+      setTurnInputState(false);
+      return false;
+    }
     const text = (input.value || "").trim();
     if (!text) return false;
-    if (activeTurnStream) {
-      if (!activeTurnStream.steer?.(text)) return false;
-      input.value = "";
-      const bubble = addBubble(msgs, "user", text);
-      bubble.classList.add("ns-steering-message");
-      bubble.dataset.inputKind = "steering";
-      msgs.scrollTop = msgs.scrollHeight;
-      return true;
-    }
     return runUserTurn(text);
   };
 

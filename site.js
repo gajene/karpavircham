@@ -148,6 +148,19 @@ let lastAutoTranscript = "";
 /* =====================================================================
  * Chat history (sidebar) — persisted in localStorage
  * ===================================================================== */
+function deriveConversationTitle(messages = []) {
+  const greetingRe = /^(hi|hello|hey|hola|bonjour|hallo|namaste|vanakkam|greetings|good\s+(morning|afternoon|evening)|yo|ok|thanks|thank you)[!.,?\s]*$/i;
+  const userMsgs = (messages || [])
+    .filter((m) => m.role === "user" && m.text)
+    .map((m) => m.text.trim().replace(/\s+/g, " "));
+  if (!userMsgs.length) return "New conversation";
+  const substantive = userMsgs.filter((t) => !greetingRe.test(t) && t.length > 3);
+  const chosen = substantive.length ? substantive[substantive.length - 1] : userMsgs[0];
+  const cleaned = chosen.replace(/^(please\s+|can you\s+|could you\s+|tell me\s+)/i, "").trim();
+  const base = cleaned || chosen;
+  return base.length > 56 ? `${base.slice(0, 55)}…` : base;
+}
+
 const History = {
   KEY: "voiceatease-history-v1",
   activeId: null,
@@ -197,7 +210,11 @@ const History = {
     const idx = list.findIndex((it) => it.id === this.activeId);
     if (idx === -1) return;
     list[idx].messages = messages.slice(-60);
+    const nextTitle = deriveConversationTitle(list[idx].messages);
+    const titleChanged = nextTitle && list[idx].title !== nextTitle;
+    if (titleChanged) list[idx].title = nextTitle;
     this.save(list);
+    if (titleChanged) this.render();
   },
 
   /** Open a saved conversation by ID and render its messages in #ns-msgs. */
@@ -1772,18 +1789,25 @@ class AssistantMount {
     }
   }
 
-  /** Watch #ns-msgs: record new conversation on first turn and keep messages synced. */
+  /** Watch #ns-msgs: record/re-title conversation, keep messages synced, and speak typed replies when Voice replies is On. */
   static watchFirstMessage() {
     const msgs = document.getElementById("ns-msgs");
     if (!msgs) return;
     let syncTimer = null;
+    let speakTimer = null;
+    let lastUserCount = 0;
+    let lastSpokenEl = null;
     const observer = new MutationObserver(() => {
       if (History._restoring) return;
       const userMsgs = msgs.querySelectorAll(".ns-msg.user");
       const botMsgs = msgs.querySelectorAll(".ns-msg.bot");
+      if (userMsgs.length > lastUserCount) {
+        lastUserCount = userMsgs.length;
+        try { window.speechSynthesis?.cancel(); } catch {}
+      }
       const visibleBotWarning = botMsgs.length > 1 || (botMsgs[0] && botMsgs[0].style.display !== "none" && botMsgs[0].textContent.trim().startsWith("⚠️"));
       if (userMsgs.length && !History.activeId) {
-        History.record(userMsgs[0].textContent.trim().slice(0, 60));
+        History.record(deriveConversationTitle([{ role: "user", text: userMsgs[0].textContent.trim() }]));
       }
       if (userMsgs.length || visibleBotWarning) {
         document.getElementById("agent-app")?.classList.add("in-conversation");
@@ -1794,6 +1818,28 @@ class AssistantMount {
         if (sug) sug.hidden = true;
         clearTimeout(syncTimer);
         syncTimer = setTimeout(() => History.syncFromDom(), 250);
+      }
+      if (voiceRepliesOn && !liveMode && !awaitingReply && userMsgs.length) {
+        const finalBots = [...botMsgs].filter((el) =>
+          el !== msgs.firstElementChild &&
+          el.dataset.welcome !== "true" &&
+          el.style.display !== "none" &&
+          !el.classList.contains("ns-turn-status") &&
+          !el.classList.contains("ns-consent") &&
+          !el.classList.contains("ns-linker"),
+        );
+        const latestBot = finalBots[finalBots.length - 1];
+        const txt = latestBot?.textContent?.trim() || "";
+        if (latestBot && latestBot !== lastSpokenEl && txt && txt !== "Stopped." && !txt.startsWith("⚠️") && !txt.startsWith("✅ Using ")) {
+          clearTimeout(speakTimer);
+          speakTimer = setTimeout(() => {
+            if (!voiceRepliesOn || liveMode || awaitingReply || History._restoring) return;
+            const settledText = latestBot.textContent?.trim() || "";
+            if (!settledText || latestBot === lastSpokenEl) return;
+            lastSpokenEl = latestBot;
+            onReplyReady(settledText);
+          }, 350);
+        }
       }
     });
     observer.observe(msgs, { childList: true, subtree: true, characterData: true });

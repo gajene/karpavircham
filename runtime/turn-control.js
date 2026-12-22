@@ -11,6 +11,7 @@ export class TurnControl {
     this.accepted = [];
     this.watchers = new Set();
     this.closed = false;
+    this.cancelled = false;
     this.trace = null;
     this.parentSpan = null;
     this.tracedCount = 0;
@@ -80,6 +81,11 @@ export class TurnControl {
     for (const resolve of this.watchers) resolve();
     this.watchers.clear();
   }
+
+  cancel() {
+    this.cancelled = true;
+    this.close();
+  }
 }
 
 // Race an in-flight top-agent model call against new steering. The operation is
@@ -100,6 +106,11 @@ export async function runInterruptibleModelCall(turnControl, invoke) {
       settled,
       watch.promise.then(() => ({ kind: "steering" })),
     ]);
+    if (winner.kind === "steering" && turnControl.cancelled) {
+      abort.abort(new DOMException("Stopped by user", "AbortError"));
+      settled.then(() => {});
+      throw new DOMException("Stopped by user", "AbortError");
+    }
     if (winner.kind === "steering" && turnControl.pending.length) {
       abort.abort(new DOMException("Model call superseded by user steering", "AbortError"));
       // The fetch/stream normally settles immediately after abort. Do not make
