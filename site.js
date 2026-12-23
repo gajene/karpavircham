@@ -5,8 +5,8 @@
  *
  * Pipeline (2026-12-09):
  *   User speaks → Web Speech API → text into the chat input
- *   Maria detects language via website_chatterboxDetectLanguage
- *   Maria answers in the caller's language (translation via Chatterbox)
+ *   KarpaVircham detects language via website_chatterboxDetectLanguage
+ *   KarpaVircham answers in the caller's language (translation via Chatterbox)
  */
 
 import { Auth, SCOPES, DRIVE_FILE_SCOPE, DRIVE_READ_SCOPE, unionScopes } from "./auth.js?v=live-voice-v33";
@@ -41,7 +41,7 @@ globalThis.__voiceateaseMcpProxyUrl = (url) => {
 };
 
 /* Folder-scope policy for Drive MCP calls (defense in depth: the proxy in
- * serve_site.mjs also blocks writes). Maria may only access the ONE selected
+ * serve_site.mjs also blocks writes). KarpaVircham may only access the ONE selected
  * Drive folder: search gets an ancestors constraint injected, whole-Drive
  * listing and writes are blocked, and reads are limited to file IDs already
  * known to be in scope (vault index + scoped search results). */
@@ -55,7 +55,7 @@ globalThis.__voiceateaseMcpCallArgs = async (url, name, args = {}) => {
     throw new Error(`${name} is disabled — Drive access in VoiceAtEase is read-only.`);
   }
   if (name === "list_recent_files") {
-    throw new Error("list_recent_files is disabled — Maria only searches the selected Drive folder.");
+    throw new Error("list_recent_files is disabled — KarpaVircham only searches the selected Drive folder.");
   }
   if (name === "search_files") {
     const scope = getDriveScope();
@@ -343,7 +343,7 @@ const History = {
 };
 
 /* =====================================================================
- * Language bar — picks the speech-recognition tag + tells Maria
+ * Language bar — picks the speech-recognition tag + tells KarpaVircham
  * ===================================================================== */
 const LangBar = {
   init() {
@@ -381,7 +381,7 @@ const LangBar = {
       try { localStorage.setItem("ease-voice-replies", voiceRepliesOn ? "on" : "off"); } catch {}
       if (!voiceRepliesOn) window.speechSynthesis?.cancel();
       syncToggles();
-      SpeechEngine.setStatus(voiceRepliesOn ? "Voice replies on — Maria will speak her answers" : "Voice replies off \u2014 text only");
+      SpeechEngine.setStatus(voiceRepliesOn ? "Voice replies on — KarpaVircham will speak answers" : "Voice replies off \u2014 text only");
     });
     // Keep the Live pill in sync with the mic button / loop state.
     LangBar.syncToggles = syncToggles;
@@ -590,7 +590,7 @@ function speakSwitchedPrompt(langCode) {
   SpeechEngine.setStatus(`Language change detected: ${name} — switching, working on it… please repeat`);
   if (voiceRepliesOn) {
     // Keep awaitingReply=true so onend's barge-in restart can't reopen the
-    // mic, and mute results: otherwise Maria hears her own prompt, the
+    // mic, and mute results: otherwise KarpaVircham hears her own prompt, the
     // recognizer transcribes it, and flush loops on echo text.
     awaitingReply = true;
     SpeechEngine._mutedForPrompt = true;
@@ -627,9 +627,9 @@ async function onReplyReady(text) {
   let spoken = text;
   if (voiceRepliesOn && langCode !== "en") {
     // Detect the reply's actual language so we translate en->target only
-    // when Maria answered in English; never double-translate.
+    // when KarpaVircham answered in English; never double-translate.
     const replyLang = await detectLanguageText(text).catch(() => "en");
-    // Only translate an English reply. If Maria already answered in the
+    // Only translate an English reply. If KarpaVircham already answered in the
     // target language (detected === target, or the text contains target
     // script), speak as-is — stub-translating it again would corrupt it.
     if (replyLang === langCode) {
@@ -641,7 +641,7 @@ async function onReplyReady(text) {
   }
   if (voiceRepliesOn) {
     const translatedNote = spoken !== text ? " (translated)" : "";
-    SpeechEngine.setStatus(`Maria is speaking (${LANG_NAMES[langCode] || langCode})${translatedNote}...`);
+    SpeechEngine.setStatus(`KarpaVircham is speaking (${LANG_NAMES[langCode] || langCode})${translatedNote}...`);
     speakText(spoken, tag, () => resumeListening("tts done"));
   } else {
     resumeListening("voice off");
@@ -676,7 +676,7 @@ nextProbeAfter(excludeCode) {
   _interim: "",
   /** Timestamp of last speech activity (interim/final/sound). */
   _lastActivityAt: 0,
-  /** True while Maria speaks a switch prompt: mic results are ignored. */
+  /** True while KarpaVircham speaks a switch prompt: mic results are ignored. */
   _mutedForPrompt: false,
   /** Confidence of the last final result (logged; low = likely garbled). */
   _lastConfidence: -1,
@@ -779,9 +779,9 @@ nextProbeAfter(excludeCode) {
       this._lastActivityAt = Date.now();
       this._armSilenceTimer();
       // Barge-in: handled in flush path below once words are recognised,
-      // so speaker echo of Maria's own voice doesn't cancel her instantly.
+      // so speaker echo of KarpaVircham's own voice doesn't cancel her instantly.
 
-      if (this._mutedForPrompt) return; // Maria's own prompt echo: ignore
+      if (this._mutedForPrompt) return; // KarpaVircham's own prompt echo: ignore
       let interim = "";
       let final = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -830,7 +830,7 @@ nextProbeAfter(excludeCode) {
       if (!liveMode) {
         this.setListening(false);
         if (event.error in ERROR_MESSAGES) {
-          this.setStatus(ERROR_MESSAGES[event.error] || "Tap the mic to talk — Maria answers in your language");
+          this.setStatus(ERROR_MESSAGES[event.error] || "Tap the mic to talk — KarpaVircham answers in your language");
         }
       }
     };
@@ -873,7 +873,7 @@ nextProbeAfter(excludeCode) {
         clearTimeout(liveTimer);
         if (instantEndStreak >= 6) {
           // Transient service refusals (common right after a language
-          // switch or while Maria speaks) usually clear within seconds.
+          // switch or while KarpaVircham speaks) usually clear within seconds.
           // Pause, then auto-resume ONCE after 5s instead of forcing a
           // manual tap; only if it immediately pauses again do we stop
           // live mode and ask for a tap.
@@ -935,7 +935,7 @@ nextProbeAfter(excludeCode) {
         return;
       }
       if (!liveMode) {
-        this.setStatus("Tap the mic to talk \u2014 Maria answers in your language");
+        this.setStatus("Tap the mic to talk \u2014 KarpaVircham answers in your language");
       }
     };
     return rec;
@@ -1006,7 +1006,7 @@ nextProbeAfter(excludeCode) {
   /** Reset the blocked styling + status line (permission granted). */
   _hideBlockedHelp() {
     document.querySelector(".ns-mic")?.classList.remove("blocked");
-    this.setStatus("Tap the mic to talk — Maria answers in your language");
+    this.setStatus("Tap the mic to talk — KarpaVircham answers in your language");
   },
 
   /** Current mic permission state without prompting ("granted"|"prompt"|"denied"|"unknown"). */
@@ -1088,7 +1088,7 @@ nextProbeAfter(excludeCode) {
       btn.title = on ? "Talk mode on — tap to stop" : "Talk mode — tap to talk hands-free";
     }
     if (on) this.setStatus("Listening… speak now");
-    else if (!this._starting) this.setStatus("Tap the mic to talk — Maria answers in your language · build " + BUILD_STAMP);
+    else if (!this._starting) this.setStatus("Tap the mic to talk — KarpaVircham answers in your language · build " + BUILD_STAMP);
   },
 
   /** Arm the 3s-silence countdown (reset on every speech activity). */
@@ -1102,7 +1102,7 @@ nextProbeAfter(excludeCode) {
     const text = `${this._buffer} ${this._interim}`.trim();
     console.log(`[VoiceAtEase] Flush called: "${text.slice(0, 60)}" conf=${this._lastConfidence}`);
     if (!text) return;
-    // Barge-in: user finished speaking over Maria -> stop her audio now.
+    // Barge-in: user finished speaking over KarpaVircham -> stop her audio now.
     if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
     if (document.querySelector('.ns-inputbar[data-turn-active="true"]')) {
       // A turn is already running: keep buffering briefly, but cap the
@@ -1115,7 +1115,7 @@ nextProbeAfter(excludeCode) {
       } else {
         clearTimeout(silenceTimer);
         silenceTimer = setTimeout(() => this._flushUtterance(), 1200);
-        this.setStatus("Maria is answering... keep speaking, I'll send when she's done");
+        this.setStatus("KarpaVircham is answering... keep speaking, I'll send when it's done");
         return;
       }
     } else {
@@ -1142,7 +1142,7 @@ nextProbeAfter(excludeCode) {
         // Garbled-probe hold: a probe tap heard in the WRONG language (e.g.
         // Tamil garbled by en-US during a ta probe) usually detects as the
         // hearing language, not the probed one. Don't send gibberish to
-        // Maria — keep listening in the probed language and ask to repeat.
+        // KarpaVircham — keep listening in the probed language and ask to repeat.
         // A probe that detects a THIRD language confidently (neither the
         // hearing language nor the probed one — e.g. Spanish garbled by an
         // en-US Tamil-probe tap detecting "es") must be trusted: hold this
@@ -1155,7 +1155,7 @@ nextProbeAfter(excludeCode) {
         // recognizer was still in the OLD language, so this utterance was
         // garbled ("Tell me what I'd put them on the morning" for Tamil).
         // Don't send gibberish: switching is handled by the streak/probe
-        // state below in _create; hold this utterance and have Maria ask
+        // state below in _create; hold this utterance and have KarpaVircham ask
         // for a repeat in the NEW language. Two cases:
         //  (a) detector identified a different language than heard;
         //  (b) detector said "en" but the text sounds like garbled foreign
@@ -1174,7 +1174,7 @@ nextProbeAfter(excludeCode) {
           && (tamilScriptInEn || suspiciousForeignText(text) || (lowConfSuspicious && text.trim().split(/\s+/).length >= 4));
         // English words in Tamil script, heard by ta-IN: user switched back
         // to English but recognizer is still Tamil. Detector says "ta"
-        // (script), which would normally SEND it and Maria answers the
+        // (script), which would normally SEND it and KarpaVircham answers the
         // transliteration. Hold it, probe English, ask to repeat in English.
         const tamilScriptEnHold = !heardProbe && heardCode === "ta" && code === "ta" && tamilScriptEnglishText(text);
         if (probeMiss || heardMismatch || garbledEnHold || tamilScriptEnHold) {
@@ -1370,7 +1370,7 @@ class AssistantMount {
       return;
     }
 
-    statusEl.textContent = "Connecting Maria…";
+    statusEl.textContent = "Connecting KarpaVircham…";
     console.log("[VoiceAtEase] Starting runtime boot…");
 
     try {
@@ -1591,7 +1591,7 @@ class AssistantMount {
       if (connConnect) {
         connConnect.addEventListener("click", () => {
           // Signed in but no folder chosen yet: the button's job is picking
-          // Maria's one allowed folder, not re-signing-in.
+          // KarpaVircham's one allowed folder, not re-signing-in.
           if (Auth.isSignedIn() && hasGoogleConfig() && !getDriveScope()) Drive.open();
           else connectDriveFlow();
         });
@@ -1650,7 +1650,7 @@ class AssistantMount {
       mic.className = "ns-mic";
       mic.type = "button";
       mic.title = "Tap to speak";
-      mic.setAttribute("aria-label", "Speak to Maria");
+      mic.setAttribute("aria-label", "Speak to KarpaVircham");
       mic.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></svg>`;
       mic.addEventListener("click", () => SpeechEngine.toggle());
       if (sendBtn) inputBar.insertBefore(mic, sendBtn.nextSibling);
@@ -1774,7 +1774,7 @@ class AssistantMount {
       statusEl.textContent = "Not connected";
       if (dotEl) dotEl.dataset.state = "off";
       if (connectBtn) connectBtn.textContent = "Connect Google Drive";
-      if (noteEl) noteEl.textContent = "Search your Drive documents with Maria — sign-in happens in Google's secure popup";
+      if (noteEl) noteEl.textContent = "Search your Drive documents with KarpaVircham — sign-in happens in Google's secure popup";
     } else if (!signedIn) {
       statusEl.textContent = "Not connected";
       if (dotEl) dotEl.dataset.state = "off";
@@ -1782,11 +1782,11 @@ class AssistantMount {
       if (noteEl) noteEl.textContent = "MCP · Drive vault — Drive access is asked only when you connect";
     } else if (!scope) {
       // Signed in to Google but no folder chosen: MCP search stays blocked
-      // until the user picks the one folder Maria may access.
+      // until the user picks the one folder KarpaVircham may access.
       statusEl.textContent = "Connected · choose a folder";
       if (dotEl) dotEl.dataset.state = "warn";
       if (connectBtn) connectBtn.textContent = "Choose Drive folder";
-      if (noteEl) noteEl.textContent = "Maria can only access the folder you select — her vector index lives in it";
+      if (noteEl) noteEl.textContent = "KarpaVircham can only access the folder you select — its vector index lives in it";
     } else {
       statusEl.textContent = `Connected · ${scope.name}`;
       if (dotEl) dotEl.dataset.state = "on";
@@ -1826,7 +1826,7 @@ class AssistantMount {
   /** Wire the suggestion cards: click fills the input and sends it. */
   static wireSuggestions() {
     const composerInput = document.getElementById("ns-input");
-    if (composerInput) composerInput.placeholder = "Ask Maria anything… or tap \u{1F3A4} to talk";
+    if (composerInput) composerInput.placeholder = "Ask KarpaVircham anything… or tap \u{1F3A4} to talk";
     const cards = document.querySelectorAll(".suggestion");
     for (const card of cards) {
       card.addEventListener("click", () => {
@@ -1972,7 +1972,7 @@ async function connectDriveFlowInner() {
     // Settings (admin), never in this end-user flow.
     try { localStorage.setItem("ease-drive-local-mode", "1"); } catch {}
     AssistantMount.renderAccountRow();
-    toast("Continuing with the browser vault — upload documents with + and Maria indexes them here.");
+    toast("Continuing with the browser vault — upload documents with + and KarpaVircham indexes them here.");
     return;
   }
   try {
@@ -1982,7 +1982,7 @@ async function connectDriveFlowInner() {
         scopes: unionScopes(SCOPES, `${DRIVE_FILE_SCOPE} ${DRIVE_READ_SCOPE}`),
       });
       AssistantMount.renderAccountRow();
-      toast("Connected — Maria can now search and read your Drive through Google's MCP server");
+      toast("Connected — KarpaVircham can now search and read your Drive through Google's MCP server");
     }
     // No folder picker needed for MCP: Google's server searches the whole
     // Drive. (Manage folders in Connections still maps folders for the
@@ -2056,7 +2056,7 @@ const Attach = {
         status.className = "attach-status ok";
         const aiTag = result.extractedViaAi ? " · extracted via AI" : "";
         status.textContent = `💻 Local indexed · ${result.chunkCount} chunks${aiTag}`;
-        toast(`${file.name} indexed locally${result.extractedViaAi ? " (extracted via AI)" : ""} — ask Maria about it`);
+        toast(`${file.name} indexed locally${result.extractedViaAi ? " (extracted via AI)" : ""} — ask KarpaVircham about it`);
       } catch (err) {
         status.textContent = "";
         toast(err?.message || "Could not index that file");
@@ -2140,8 +2140,8 @@ const Drive = {
     modal.className = "ease-modal";
     const card = document.createElement("div");
     card.className = "ease-modal-card";
-    card.innerHTML = `<h3>Choose Maria's Drive folder</h3>
-      <p>Pick one folder inside My Drive — Maria can access nothing else. Her search index is stored inside that folder.</p>`;
+    card.innerHTML = `<h3>Choose KarpaVircham's Drive folder</h3>
+      <p>Pick one folder inside My Drive — KarpaVircham can access nothing else. Her search index is stored inside that folder.</p>`;
     const list = document.createElement("div");
     list.innerHTML = `<p style="color:var(--muted);font-size:.82rem;">Loading your folders…</p>`;
     card.appendChild(list);
@@ -2179,14 +2179,14 @@ const Drive = {
         try {
           const result = await indexMappedFolders({ interactive: true });
           toast(result.ok
-            ? `Indexed ${result.documents} document(s) · ${result.chunks} chunks in "${saved.name}" — ask Maria about them`
+            ? `Indexed ${result.documents} document(s) · ${result.chunks} chunks in "${saved.name}" — ask KarpaVircham about them`
             : (result.reason || "Indexing did not finish"));
           AssistantMount.renderAccountRow();
         } catch (e) {
           toast(e?.message || "Indexing failed");
         }
       };
-      toast(`Maria's Drive folder: ${saved.name}`);
+      toast(`KarpaVircham's Drive folder: ${saved.name}`);
       renderRows(lastFolders);
     };
     map.addEventListener("click", () => { if (indexAction) indexAction(); else useFolder(current()); });
@@ -2226,7 +2226,7 @@ const Drive = {
         const p = document.createElement("p");
         p.style.cssText = "color:var(--muted);font-size:.78rem;margin:6px 0;";
         p.textContent = current().id === "root"
-          ? "No folders directly in My Drive yet — create one in Drive, or pick “VoiceAtEase Vault” if Maria created it."
+          ? "No folders directly in My Drive yet — create one in Drive, or pick “VoiceAtEase Vault” if KarpaVircham created it."
           : "No subfolders here.";
         list.appendChild(p);
       }
@@ -2392,7 +2392,7 @@ if (typeof window !== "undefined") {
   const run = () => {
     // Land straight in the chat. First-time visitors get the default theme
     // (Appearance page can change it later) instead of a sign-in/theme gate —
-    // judges and new users should meet Maria before any setup screen.
+    // judges and new users should meet KarpaVircham before any setup screen.
     if (!ThemePrefs.load()?.theme) {
       try { localStorage.setItem("ease-theme-v1", JSON.stringify({ theme: "orange", auth: "guest" })); } catch {}
       document.documentElement.dataset.theme = "orange";
