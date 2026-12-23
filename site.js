@@ -2042,32 +2042,45 @@ const Attach = {
     const save = document.createElement("button");
     save.type = "button";
     save.className = "attach-save";
-    save.textContent = "☁ Save & index";
-    save.title = "Upload to your Google Drive vault, index it there, then ask Maria about it";
-    const runSave = async (interactive) => {
-      if (save.disabled) return;
-      save.disabled = true;
+    save.textContent = "☁ Save to Drive";
+    save.title = "Upload this file to your Google Drive folder and append it to the Drive index";
+    if (!hasGoogleConfig()) save.hidden = true;
+    let cachedExtraction = null;
+    const runLocalIndex = async () => {
       const mayExtractWithAi = Boolean(detectVisionFileKind(file) && resolveVisionProfile());
       status.textContent = mayExtractWithAi ? "Extracting via AI…" : "Indexing…";
       try {
-        const result = await indexUploadedFile(file, { interactive });
+        const result = await indexUploadedFile(file, { interactive: false, saveToDrive: false });
+        cachedExtraction = { text: result.text || "", extractedViaAi: result.extractedViaAi, receipt: result.receipt || null };
+        this.pending.delete(chip);
+        status.className = "attach-status ok";
+        const aiTag = result.extractedViaAi ? " · extracted via AI" : "";
+        status.textContent = `💻 Local indexed · ${result.chunkCount} chunks${aiTag}`;
+        toast(`${file.name} indexed locally${result.extractedViaAi ? " (extracted via AI)" : ""} — ask Maria about it`);
+      } catch (err) {
+        status.textContent = "";
+        toast(err?.message || "Could not index that file");
+      }
+    };
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      status.className = "attach-status";
+      status.textContent = "Saving to Drive…";
+      try {
+        const result = await indexUploadedFile(file, { interactive: true, saveToDrive: true, preExtracted: cachedExtraction });
         this.pending.delete(chip);
         save.remove();
         status.className = "attach-status ok";
         const aiTag = result.extractedViaAi ? " · extracted via AI" : "";
-        status.textContent = result.storage === "drive"
-          ? `☁ Drive indexed · ${result.chunkCount} chunks${aiTag}`
-          : `💻 Local indexed · ${result.chunkCount} chunks${aiTag}`;
-        toast(result.storage === "drive"
-          ? `${file.name} saved to Drive and indexed${result.extractedViaAi ? " (extracted via AI)" : ""} — ask Maria about it`
-          : `${file.name} indexed in this browser${result.extractedViaAi ? " (extracted via AI)" : ""} — ask Maria about it`);
+        status.textContent = `☁ Drive indexed · ${result.chunkCount} chunks${aiTag}`;
+        AssistantMount.renderAccountRow();
+        toast(`${file.name} saved to Drive and appended to the Drive index${result.extractedViaAi ? " (extracted via AI)" : ""}`);
       } catch (err) {
         save.disabled = false;
-        status.textContent = "";
-        if (interactive) toast(err?.message || "Could not save that file");
+        status.textContent = cachedExtraction ? `💻 Local indexed` : "";
+        toast(err?.message || "Could not save to Google Drive");
       }
-    };
-    save.addEventListener("click", () => runSave(true));
+    });
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
@@ -2075,8 +2088,8 @@ const Attach = {
     remove.addEventListener("click", () => { this.pending.delete(chip); chip.remove(); });
     chip.append(nameEl, status, save, remove);
     tray.appendChild(chip);
-    // Automatically extract & index as soon as the user attaches a file in chat.
-    runSave(false);
+    // Extract & index locally immediately on attach; Save to Drive stays optional.
+    runLocalIndex();
     this.pending.set(chip, file);
   },
 };

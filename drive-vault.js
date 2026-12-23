@@ -619,10 +619,10 @@ async function driveToken(scopes, interactive) {
  * is unavailable (not configured / consent declined) — result.storage says
  * which backend was used.
  */
-export async function indexUploadedFile(file, { interactive = true, vision = undefined } = {}) {
-  let text = await extractTextFromFile(file).catch(() => "");
-  let extractedViaAi = false;
-  let receipt = null;
+export async function indexUploadedFile(file, { interactive = true, saveToDrive = false, preExtracted = null, vision = undefined } = {}) {
+  let text = typeof preExtracted?.text === "string" ? preExtracted.text : await extractTextFromFile(file).catch(() => "");
+  let extractedViaAi = Boolean(preExtracted?.extractedViaAi);
+  let receipt = preExtracted?.receipt || null;
   if (!text && resolveVisionProfile(vision)) {
     const vr = await extractReceiptWithVision(file, vision);
     if (vr.ok && vr.text) {
@@ -632,33 +632,37 @@ export async function indexUploadedFile(file, { interactive = true, vision = und
     }
   }
   const localId = `local-${(file.name || "file").replace(/[^\w.-]+/g, "_")}-${file.size}-${file.lastModified || 0}`;
-  if (hasGoogleConfig()) {
-    try {
-      const token = await driveToken(DRIVE_FILE_SCOPE, interactive);
-      const scope = await ensureScopeFolder(token);
-      const folderId = scope.id;
-      const uploaded = await uploadBlobToFolder(token, folderId, {
-        name: file.name,
-        mimeType: file.type || "application/octet-stream",
-        bytes: await file.arrayBuffer(),
-      });
-      const index = await loadDriveIndex(token, folderId);
-      const chunkCount = mergeDocument(index, {
-        fileId: uploaded.id, name: uploaded.name || file.name,
-        mimeType: uploaded.mimeType || file.type, storage: "drive", text,
-        extractedViaAi,
-        folderId: scope.id, folderName: scope.name,
-        sourceModified: uploaded.modifiedTime || "", sourceSize: uploaded.size || String(file.size || ""),
-      });
-      await saveDriveIndex(token, folderId, index);
-      return {
-        ok: true, storage: "drive", fileId: uploaded.id, name: file.name, chunkCount,
-        extractedViaAi, ...(receipt ? { receipt } : {}),
-        webViewLink: uploaded.webViewLink || "",
-      };
-    } catch (err) {
-      console.warn("[DriveVault] Drive path unavailable, indexing locally:", err?.message || err);
+  if (saveToDrive && hasGoogleConfig()) {
+    const token = await driveToken(DRIVE_FILE_SCOPE, interactive);
+    const scope = await ensureScopeFolder(token);
+    const folderId = scope.id;
+    const uploaded = await uploadBlobToFolder(token, folderId, {
+      name: file.name,
+      mimeType: file.type || "application/octet-stream",
+      bytes: await file.arrayBuffer(),
+    });
+    indexFileCache.delete(folderId);
+    const index = await loadDriveIndex(token, folderId);
+    const chunkCount = mergeDocument(index, {
+      fileId: uploaded.id, name: uploaded.name || file.name,
+      mimeType: uploaded.mimeType || file.type, storage: "drive", text,
+      extractedViaAi,
+      folderId: scope.id, folderName: scope.name,
+      sourceModified: uploaded.modifiedTime || "", sourceSize: uploaded.size || String(file.size || ""),
+    });
+    await saveDriveIndex(token, folderId, index);
+    // Prune the temporary local entry now that it lives in Drive.
+    const local = loadLocalIndex();
+    if (local.documents.some((d) => d.fileId === localId)) {
+      local.documents = local.documents.filter((d) => d.fileId !== localId);
+      local.chunks = local.chunks.filter((c) => c.doc !== localId);
+      saveLocalIndex(local);
     }
+    return {
+      ok: true, storage: "drive", fileId: uploaded.id, name: file.name, chunkCount,
+      text, extractedViaAi, ...(receipt ? { receipt } : {}),
+      webViewLink: uploaded.webViewLink || "",
+    };
   }
   const index = loadLocalIndex();
   const chunkCount = mergeDocument(index, {
@@ -667,9 +671,9 @@ export async function indexUploadedFile(file, { interactive = true, vision = und
   saveLocalIndex(index);
   return {
     ok: true, storage: "local", fileId: localId, name: file.name, chunkCount,
-    extractedViaAi, ...(receipt ? { receipt } : {}),
+    text, extractedViaAi, ...(receipt ? { receipt } : {}),
     note: hasGoogleConfig()
-      ? "Google Drive was unavailable — indexed in this browser only. Connect Drive to sync it."
+      ? "Indexed locally — click Save to Drive to sync it to Google Drive."
       : "Indexed in this browser only — in the hosted app, Connect links your Google Drive.",
   };
 }
@@ -762,10 +766,13 @@ async function loadBestIndex() {
 export async function searchVault(query, { topK = 5 } = {}) {
   const { index, storage } = await loadBestIndex();
   const scope = getDriveScope();
+  const driveSignedIn = Boolean(hasGoogleConfig() && Auth.isSignedIn());
   if (!index) {
     return {
-      ok: false, storage: null, hits: [], scope,
-      reason: "No documents are indexed in the selected Drive folder yet. Upload a file with the + button in the chat, or choose a folder in Connections and index it, then ask again.",
+      ok: false, storage: null, driveSignedIn, hits: [], scope,
+      reason: driveSignedIn
+        ? "No documents are indexed in your uploaded files yet. Ask if you'd like me to search your connected Google Drive folder instead."
+        : "No documents are indexed yet. Upload a file with the + button in chat, or connect Google Drive in Connections.",
     };
   }
   const docs = index.documents.filter((d) => inScopeDoc(d, scope));
