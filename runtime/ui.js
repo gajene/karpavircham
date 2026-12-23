@@ -378,7 +378,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     <div class="ns-settings-body">
       <div class="ns-in-use" id="ns-in-use"></div>
       <label>Saved setup <select id="ns-profile"></select></label>
-      <div class="ns-key-help"${needsByok ? "" : " hidden"}>
+      <div class="ns-key-help">
         <div class="ns-key-providers">${providerLinksHtml}</div>
         <div class="ns-hint">Select a provider to auto-fill defaults, or paste any key / Ollama URL below. <a href="${API_KEY_HELP_URL}" target="_blank" rel="noopener noreferrer">API key guide ↗</a></div>
       </div>
@@ -1112,7 +1112,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // An otari.ai key gets a link to the keys page on otari.ai.
   const otariKeyEl = root.querySelector(".ns-otari-key");
   const refreshKeyHelp = () => {
-    if (keyHelpEl) keyHelpEl.hidden = keyEl.value.trim().length > 0;
+    if (keyHelpEl) keyHelpEl.hidden = false;
     OpenRouterConnect.refreshKeyLink(keyEl, openRouterKeyEl);
     OtariConnect.refreshKeyLink(keyEl, otariKeyEl);
   };
