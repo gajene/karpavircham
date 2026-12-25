@@ -9,7 +9,7 @@
  *   KarpaVircham answers in the caller's language (translation via Chatterbox)
  */
 
-import { Auth, SCOPES, DRIVE_FILE_SCOPE, DRIVE_READ_SCOPE, unionScopes } from "./auth.js?v=live-voice-v33";
+import { Auth, SCOPES, DRIVE_FILE_SCOPE, DRIVE_READ_SCOPE, unionScopes } from "./auth.js?v=live-voice-v41";
 import { detectLanguageText, suspiciousForeignText, tamilScriptEnglishText, translateText } from "./site-actions.js?v=live-voice-v33";
 import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v40";
 import { detectVisionFileKind, resolveVisionProfile } from "./receipt-vision.js?v=live-voice-v40";

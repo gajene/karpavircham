@@ -101,6 +101,34 @@ function requestTokenOnce({ prompt = "", scopes = SCOPES } = {}) {
   }
   return loadGis().then(() => new Promise((resolve, reject) => {
     const hint = Auth.loadSession()?.email || Auth.loadAccount()?.email || undefined;
+    let settled = false;
+    let focusTimer = null;
+    const cleanup = () => {
+      if (focusTimer) { clearTimeout(focusTimer); focusTimer = null; }
+      try { window?.removeEventListener?.("focus", onFocus); } catch {}
+    };
+    const finishResolve = (val) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(val);
+    };
+    const finishReject = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err instanceof Error ? err : new Error(String(err?.message || err || "Google sign-in canceled")));
+    };
+    // Safety net: if the user closes/cancels the OAuth popup and GIS fails to
+    // fire error_callback, returning focus to the main window unlocks the queue.
+    const onFocus = () => {
+      if (settled || focusTimer) return;
+      focusTimer = setTimeout(() => {
+        finishReject(new Error("Google sign-in canceled"));
+      }, 1500);
+    };
+    try { window?.addEventListener?.("focus", onFocus); } catch {}
+
     const client = google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: scopes,
@@ -109,7 +137,7 @@ function requestTokenOnce({ prompt = "", scopes = SCOPES } = {}) {
       hint,
       callback: (resp) => {
         if (resp.error || !resp.access_token) {
-          reject(new Error(resp.error_description || resp.error || "Token denied"));
+          finishReject(new Error(resp.error_description || resp.error || "Token denied"));
           return;
         }
         const session = {
@@ -119,11 +147,15 @@ function requestTokenOnce({ prompt = "", scopes = SCOPES } = {}) {
           email: hint || "",
         };
         lsSet(SESSION_KEY, JSON.stringify(session));
-        resolve({ ...resp, session });
+        finishResolve({ ...resp, session });
       },
-      error_callback: (err) => reject(new Error(err?.message || "Google sign-in failed")),
+      error_callback: (err) => finishReject(new Error(err?.message || "Google sign-in canceled")),
     });
-    client.requestAccessToken({ prompt });
+    try {
+      client.requestAccessToken({ prompt });
+    } catch (err) {
+      finishReject(err);
+    }
   }));
 }
 
