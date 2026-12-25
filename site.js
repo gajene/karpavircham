@@ -466,17 +466,32 @@ function refreshVoices() {
 refreshVoices();
 try { window.speechSynthesis?.addEventListener?.("voiceschanged", refreshVoices); } catch {}
 
-/** Pick a TTS voice for the detected/selected language tag. */
+/** Pick the most natural-sounding TTS voice for the detected/selected language tag. */
 function pickVoice(langTag) {
   const voices = refreshVoices();
   if (!voices.length) return null;
   const want = (langTag || "en-US").toLowerCase();
   const primary = want.split("-")[0];
-  return voices.find((v) => v.lang?.toLowerCase() === want)
-    || voices.find((v) => v.lang?.toLowerCase().replace("_", "-") === want)
-    || voices.find((v) => v.lang?.toLowerCase().startsWith(primary))
-    || voices.find((v) => (v.name || "").toLowerCase().includes(primary))
-    || null;
+  const noveltyRe = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|fred|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|ralph|kathy|junior)\b/i;
+  const scoreVoice = (v) => {
+    const vLang = (v.lang || "").toLowerCase().replace("_", "-");
+    const name = v.name || "";
+    if (!vLang.startsWith(primary) && !name.toLowerCase().includes(primary)) return -1;
+    let score = vLang === want ? 100 : vLang.startsWith(primary) ? 60 : 20;
+    if (/natural|neural|online|enhanced|premium/i.test(name)) score += 50;
+    if (/google/i.test(name)) score += 40;
+    if (/samantha|ava|allison|daniel|serena|moira|karen|rishi|monica|paulina|amelie|thomas/i.test(name)) score += 25;
+    if (noveltyRe.test(name)) score -= 80;
+    if (v.localService === false) score += 10;
+    return score;
+  };
+  let best = null;
+  let bestScore = -1;
+  for (const v of voices) {
+    const s = scoreVoice(v);
+    if (s > bestScore) { bestScore = s; best = v; }
+  }
+  return best;
 }
 
 /** Human-readable installed-voice summary for the requested tag. */
@@ -504,7 +519,7 @@ function speakText(text, langTag, onEnd) {
     voiceDiag(u.lang);
     SpeechEngine.setStatus(`No ${u.lang} voice installed — speaking with the default voice. Install one: macOS Settings \u2192 Accessibility \u2192 Spoken Content \u2192 System voice \u2192 Tamil (or your language), then reload.`);
   }
-  u.rate = 1;
+  u.rate = 1.04;
   u.pitch = 1;
   let done = false;
   const finish = (why) => {
@@ -554,7 +569,15 @@ function watchForReply() {
   clearTimeout(watchForReply._idle);
   let lastSeen = "";
   let baseline = "";
-  const bots0 = msgs.querySelectorAll(".ns-msg.bot");
+  const finalBotEls = () => [...msgs.querySelectorAll(".ns-msg.bot")].filter((el) =>
+    el !== msgs.firstElementChild &&
+    el.dataset.welcome !== "true" &&
+    el.style.display !== "none" &&
+    !el.classList.contains("ns-turn-status") &&
+    !el.classList.contains("ns-consent") &&
+    !el.classList.contains("ns-linker"),
+  );
+  const bots0 = finalBotEls();
   if (bots0.length) baseline = bots0[bots0.length - 1]?.textContent?.trim() || "";
   console.log("[VoiceAtEase] Watching for reply (baseline skipped)");
   const fire = (text, why) => {
@@ -566,7 +589,7 @@ function watchForReply() {
     else resumeListening("no reply text");
   };
   const check = () => {
-    const bots = msgs.querySelectorAll(".ns-msg.bot");
+    const bots = finalBotEls();
     const last = bots[bots.length - 1];
     const text = last?.textContent?.trim() || "";
     if (text && text !== baseline && text !== lastHeardText) lastSeen = text;
@@ -592,7 +615,7 @@ function speakSwitchedPrompt(langCode) {
     // Keep awaitingReply=true so onend's barge-in restart can't reopen the
     // mic, and mute results: otherwise KarpaVircham hears her own prompt, the
     // recognizer transcribes it, and flush loops on echo text.
-    awaitingReply = true;
+    awaitingReply = Boolean(liveMode);
     SpeechEngine._mutedForPrompt = true;
     let resumed = false;
     const finishPrompt = () => {
@@ -1128,7 +1151,7 @@ nextProbeAfter(excludeCode) {
     // Language the recognizer was actually listening in for this utterance
     // (code form, e.g. "en" / "ta"), for switch-over mismatch detection.
     const heardCode = lastRecLang ? Object.keys(LANG_TAGS).find((k) => LANG_TAGS[k] === lastRecLang && k !== "auto") || "en" : "en";
-    awaitingReply = true;
+    awaitingReply = Boolean(liveMode);
     try { this.recognition?.stop(); } catch {}
     this.setStatus("Sending...");
 
@@ -1161,7 +1184,9 @@ nextProbeAfter(excludeCode) {
         //  (b) detector said "en" but the text sounds like garbled foreign
         //      speech heard by en-US (suspiciousForeignText) — then rotate
         //      to the next probe language without sending.
-        const heardMismatch = !heardProbe && code !== heardCode;
+        // Only hold on mismatch when the transcript is actually garbled/low-confidence;
+        // if Chatterbox cleanly recognized the new language, send it right away and switch for the next turn.
+        const heardMismatch = !heardProbe && code !== heardCode && (lowConfSuspicious || suspiciousForeignText(text));
         // A known-bad recognizer confidence (<0.55) plus >=4 words means
         // the transcript itself is unreliable: hold and re-ask in the
         // rotated probe language instead of sending probable gibberish.
@@ -1204,19 +1229,18 @@ nextProbeAfter(excludeCode) {
           this._heldText = text;
           this._heldAt = Date.now();
           console.log(`[VoiceAtEase] ${probeMiss ? "Probe hold" : heardTrustedSwitch ? "Trusted-switch hold" : tamilScriptEnHold ? "Tamil-script-English hold" : garbledEnHold ? "Garbled-English hold" : "Switch-over hold"}: heard=${heardLang} detected=${code} target=${holdTarget || "-"} (not sending) "${text.slice(0, 60)}"`);
-          this.setStatus(`Language change detected${holdTarget ? ": " + (LANG_NAMES[holdTarget] || holdTarget) : ""} — switching, working on it… please repeat`);
+          const label = holdTarget ? (LANG_NAMES[holdTarget] || holdTarget) : "another language";
+          this.setStatus(`Switched to ${label} — please repeat`);
+          toast(`Switched to ${label} — please repeat`);
           this.renderAutoState();
           const inp = document.querySelector("#ns-input");
           if (inp) inp.value = "";
-          if (liveMode) {
-            // Speak the repeat prompt in the new language (mic muted via
-            // awaitingReply + _mutedForPrompt inside speakSwitchedPrompt),
-            // then resume listening in the target language.
-            if (holdTarget && holdTarget !== heardCode) speakSwitchedPrompt(holdTarget);
-            else { awaitingReply = false; this._restart(); }
-          } else {
+          // Instant non-latent switch: re-open the mic immediately in the detected language
+          // without waiting several seconds for a spoken TTS prompt.
+          setTimeout(() => {
             awaitingReply = false;
-          }
+            if (!this._active) this._restart();
+          }, 80);
           return;
         }
         if (liveMode) watchForReply();
