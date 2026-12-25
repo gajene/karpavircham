@@ -448,13 +448,27 @@ let botObserver = null;
 /** Voice replies on/off (persisted). */
 let voiceRepliesOn = (() => { try { return localStorage.getItem("ease-voice-replies") !== "off"; } catch { return true; } })();
 
-/** Clean a bot bubble's text for speech (strip markdown-ish noise). */
+/** Clean a bot bubble's text for natural, concise speech (skip tables, code, URLs, and long walls of text). */
 function cleanForSpeech(text) {
-  return String(text || "")
-    .replace(/[*_`#>|\[\](){}]/g, " ")
+  const withoutBlocks = String(text || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^\s*\|.*\|\s*$/gm, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\(source:\s*[^)]+\)/gi, " ")
+    .replace(/[*_`#>|\[\]{}]/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 600);
+    .trim();
+  if (!withoutBlocks) return "";
+  // Speak the first 1-2 natural sentences (~240 chars) like a voice assistant,
+  // rather than reading every bullet/row verbatim.
+  const sentences = withoutBlocks.match(/[^.!?]+[.!?]+/g) || [withoutBlocks];
+  let spoken = "";
+  for (const s of sentences) {
+    if (spoken && (spoken.length + s.length) > 240) break;
+    spoken += (spoken ? " " : "") + s.trim();
+    if (spoken.length >= 140) break;
+  }
+  return (spoken || withoutBlocks).slice(0, 260).trim();
 }
 
 /** Exact-voice cache (Chrome populates getVoices() async after load). */
