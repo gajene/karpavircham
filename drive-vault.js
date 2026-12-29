@@ -438,16 +438,21 @@ export async function extractTextFromFile(file) {
 
 /* ---------------- local fallback backend ---------------- */
 
+function localVaultKey() {
+  const email = Auth.isSignedIn() ? String(Auth.loadAccount()?.email || "").trim().toLowerCase() : "";
+  return email ? `${LOCAL_INDEX_KEY}:${email}` : LOCAL_INDEX_KEY;
+}
+
 function loadLocalIndex() {
   try {
-    const parsed = JSON.parse(lsGet(LOCAL_INDEX_KEY) || "null");
+    const parsed = JSON.parse(lsGet(localVaultKey()) || "null");
     if (parsed && Array.isArray(parsed.chunks)) return parsed;
   } catch {}
   return emptyIndex();
 }
 
 function saveLocalIndex(index) {
-  lsSet(LOCAL_INDEX_KEY, JSON.stringify(index));
+  lsSet(localVaultKey(), JSON.stringify(index));
 }
 
 /* ---------------- Drive REST helpers ---------------- */

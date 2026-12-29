@@ -194,12 +194,17 @@ const History = {
   activeId: null,
   _restoring: false,
 
+  storageKey() {
+    const email = Auth.isSignedIn() ? String(Auth.loadAccount()?.email || "").trim().toLowerCase() : "";
+    return email ? `${this.KEY}:${email}` : this.KEY;
+  },
+
   load() {
-    try { return JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(this.storageKey()) || "[]"); } catch { return []; }
   },
 
   save(list) {
-    try { localStorage.setItem(this.KEY, JSON.stringify(list)); } catch {}
+    try { localStorage.setItem(this.storageKey(), JSON.stringify(list)); } catch {}
   },
 
   /** Add a new conversation entry and make it active. */
@@ -1506,6 +1511,10 @@ class AssistantMount {
           if (confirm(`Sign out of ${Auth.loadAccount()?.email || "Gmail"}?`)) {
             await Auth.signOut();
             clearDriveSessionState();
+            Attachments.pending.clear();
+            if (Attachments.tray) Attachments.tray.replaceChildren();
+            document.getElementById("new-chat")?.click();
+            History.render();
             this.renderAccountRow();
             toast("Signed out — continuing as Guest");
           }
@@ -2020,6 +2029,10 @@ async function connectDriveFlowInner() {
         prompt: "select_account consent",
         scopes: unionScopes(SCOPES, `${DRIVE_FILE_SCOPE} ${DRIVE_READ_SCOPE}`),
       });
+      Attachments.pending.clear();
+      if (Attachments.tray) Attachments.tray.replaceChildren();
+      History.activeId = null;
+      History.render();
       AssistantMount.renderAccountRow();
       toast("Connected — KarpaVircham can now search and read your Drive through Google's MCP server");
     }
