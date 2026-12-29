@@ -394,6 +394,11 @@ const Auth = {
     }
     lsRemove(SESSION_KEY);
     lsRemove(ACCOUNT_KEY);
+    lsRemove("ease-drive-scope");
+    lsRemove("ease-drive-folders");
+    lsRemove("ease-drive-known-fileids");
+    lsRemove("ease-drive-pending-snoozed");
+    lsRemove("ease-drive-local-mode");
     const prefs = lsJson(THEME_KEY) || {};
     lsSet(THEME_KEY, JSON.stringify({ ...prefs, auth: "guest", name: "", email: "" }));
     try { google.accounts.id.disableAutoSelect(); } catch {}

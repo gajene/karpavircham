@@ -11,11 +11,11 @@
 
 import { Auth, SCOPES, DRIVE_FILE_SCOPE, DRIVE_READ_SCOPE, unionScopes } from "./auth.js?v=live-voice-v41";
 import { detectLanguageText, suspiciousForeignText, tamilScriptEnglishText, translateText } from "./site-actions.js?v=live-voice-v33";
-import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v40";
+import { indexUploadedFile, indexMappedFolders, getMappedFolders, setMappedFolders, getDriveScope, setDriveScope, clearDriveSessionState, getKnownFileIds, rememberFileIds, hasGoogleConfig, vaultStatus, checkPendingDocuments, indexNewDocuments, snoozePending, unsnoozedPending } from "./drive-vault.js?v=live-voice-v42";
 import { detectVisionFileKind, resolveVisionProfile } from "./receipt-vision.js?v=live-voice-v40";
 
 /** Build stamp — proves which site.js is live (cache check). Bump on speech changes. */
-const BUILD_STAMP = "live-voice-v40";
+const BUILD_STAMP = "live-voice-v42";
 console.log("[VoiceAtEase] build:", BUILD_STAMP);
 
 /* Google Drive MCP (official remote server, Streamable HTTP + OAuth):
@@ -1505,6 +1505,7 @@ class AssistantMount {
         signOutBtn.addEventListener("click", async () => {
           if (confirm(`Sign out of ${Auth.loadAccount()?.email || "Gmail"}?`)) {
             await Auth.signOut();
+            clearDriveSessionState();
             this.renderAccountRow();
             toast("Signed out — continuing as Guest");
           }
@@ -2016,7 +2017,7 @@ async function connectDriveFlowInner() {
   try {
     if (!Auth.isSignedIn()) {
       await Auth.signIn({
-        prompt: "consent",
+        prompt: "select_account consent",
         scopes: unionScopes(SCOPES, `${DRIVE_FILE_SCOPE} ${DRIVE_READ_SCOPE}`),
       });
       AssistantMount.renderAccountRow();

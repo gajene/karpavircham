@@ -90,11 +90,30 @@ export function setMappedFolders(folders) {
 const SCOPE_KEY = "ease-drive-scope";
 const KNOWN_IDS_KEY = "ease-drive-known-fileids";
 
-/** The one Drive folder Maria may access: {id, name} or null. */
+/** Clear all per-account Google Drive scope & cache state (on sign-out or account switch). */
+export function clearDriveSessionState() {
+  try { localStorage.removeItem(SCOPE_KEY); } catch {}
+  try { localStorage.removeItem(MAPPED_FOLDERS_KEY); } catch {}
+  try { localStorage.removeItem(KNOWN_IDS_KEY); } catch {}
+  try { localStorage.removeItem(SNOOZE_KEY); } catch {}
+  try { localStorage.removeItem("ease-drive-local-mode"); } catch {}
+  indexFileCache.clear();
+  pendingCache = null;
+  pendingAt = 0;
+}
+
+/** The one Drive folder KarpaVircham may access: {id, name} or null. */
 export function getDriveScope() {
+  const currentEmail = String(Auth.loadAccount()?.email || "").trim().toLowerCase();
   try {
     const s = JSON.parse(lsGet(SCOPE_KEY) || "null");
-    if (s && s.id && s.name) return { id: String(s.id), name: String(s.name) };
+    if (s && s.id && s.name) {
+      if (s.ownerEmail && currentEmail && String(s.ownerEmail).toLowerCase() !== currentEmail) {
+        clearDriveSessionState();
+        return null;
+      }
+      return { id: String(s.id), name: String(s.name) };
+    }
   } catch {}
   const mapped = getMappedFolders();
   return mapped.length ? mapped[0] : null;
@@ -103,10 +122,11 @@ export function getDriveScope() {
 /** Select the scope folder (also mirrors it as the single mapped folder). */
 export function setDriveScope(folder) {
   if (!folder?.id || !folder?.name) return null;
-  const clean = { id: String(folder.id), name: String(folder.name) };
+  const ownerEmail = String(Auth.loadAccount()?.email || "").trim();
+  const clean = { id: String(folder.id), name: String(folder.name), ...(ownerEmail ? { ownerEmail } : {}) };
   lsSet(SCOPE_KEY, JSON.stringify(clean));
-  setMappedFolders([clean]);
-  return clean;
+  setMappedFolders([{ id: clean.id, name: clean.name }]);
+  return { id: clean.id, name: clean.name };
 }
 
 /** File IDs known to be inside the scope (indexed docs + MCP search hits). */
